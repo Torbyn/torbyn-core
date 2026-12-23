@@ -3,6 +3,9 @@
 [English](README.md) · **Español**
 
 Torbyn se pone entre un agente de código y tu computadora. Antes de cada acción decide: **permitir**, **preguntarte** o **bloquear**.
+Solo funciona en **Windows con Claude Code**. No es aislamiento: no te protege de los programas que ya corren con tu cuenta de Windows, ni
+de lo que haga un programa después de que lo apruebes. Para aprobar hace falta una **frase secreta que no se puede recuperar** si la olvidas.
+
 Este es el núcleo abierto: el hook, el motor de reglas, el registro local y una línea de órdenes.
 
 > **Versión temprana.** Solo Windows y [Claude Code](https://claude.com/claude-code). Es una barandilla, **no un aislamiento**: lee [los límites](#límites) antes de fiarte.

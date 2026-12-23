@@ -3,6 +3,9 @@
 **English** · [Español](README.es.md)
 
 Torbyn sits between a coding agent and your computer. Before each action it decides: **allow**, **ask you**, or **block**.
+It only works on **Windows with Claude Code**. It is not isolation: it does not protect you from programs already running under your Windows
+account, or from what a program does once you approve it. Approving needs a **passphrase that cannot be recovered** if you forget it.
+
 This is the open core: the hook, the rules engine, the local log and a command line.
 
 > **Early version.** Windows and [Claude Code](https://claude.com/claude-code) only. It is a guard rail, **not a sandbox**: read [the limits](#limits) before relying on it.
