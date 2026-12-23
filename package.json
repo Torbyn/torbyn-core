@@ -1,0 +1,12 @@
+{
+  "name": "torbyn",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Control layer for coding agents: before each action it allows, asks you or blocks.",
+  "license": "Apache-2.0",
+  "author": "Torbyn",
+  "type": "commonjs",
+  "os": ["win32"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test --test-concurrency=3" }
+}
