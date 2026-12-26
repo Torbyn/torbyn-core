@@ -1,12 +1,24 @@
 # Torbyn (núcleo abierto)
 
+<p align="center"><img src="docs/img/banner-es.png" alt="Torbyn. Controla lo que hacen tus agentes de IA, antes de que pase." width="860"></p>
+
 [English](README.md) · **Español**
 
 Torbyn se pone entre un agente de código y tu computadora. Antes de cada acción decide: **permitir**, **preguntarte** o **bloquear**.
 Solo funciona en **Windows con Claude Code**. No es aislamiento: no te protege de los programas que ya corren con tu cuenta de Windows, ni
 de lo que haga un programa después de que lo apruebes. Para aprobar hace falta una **frase secreta que no se puede recuperar** si la olvidas.
 
-Este es el núcleo abierto: el hook, el motor de reglas, el registro local y una línea de órdenes.
+Este es el núcleo abierto: el hook, el motor de reglas, el registro local, una línea de órdenes y el **verificador de recibos**.
+
+**¿Solo quieres comprobar un recibo?** [Ve al verificador](verifier). · [torbyn.com](https://torbyn.com) · [Todo Torbyn](https://github.com/Torbyn)
+
+```mermaid
+flowchart LR
+  A[Claude Code quiere actuar] --> T{Torbyn}
+  T -->|tus reglas lo permiten| B[Se ejecuta]
+  T -->|hay duda| C[Te pregunta]
+  T -->|nunca| D[Se bloquea]
+```
 
 > **Versión temprana.** Solo Windows y [Claude Code](https://claude.com/claude-code). Es una barandilla, **no un aislamiento**: lee [los límites](#límites) antes de fiarte.
 
@@ -14,7 +26,7 @@ Este es el núcleo abierto: el hook, el motor de reglas, el registro local y una
 
 Necesitas Windows, Node.js 20 o posterior y Claude Code 2.1.295 o posterior. No hay más dependencias.
 
-1. Consigue esta carpeta y abre PowerShell en ella.
+1. [Baja el código](https://github.com/Torbyn/torbyn-core/archive/refs/heads/main.zip), descomprímelo y abre PowerShell en la carpeta.
 2. Instálalo en un proyecto. Empieza con uno de usar y tirar:
 
    ```powershell
@@ -44,6 +56,30 @@ torbyn aprobar 1a2b3c4d   # enseña la acción entera y pide tu frase
 
 Después dile al agente que la repita. La aprobación vale **una vez**, para esa misma acción, en esa sesión y durante 30 minutos. Si
 cambió un archivo que la orden nombra, te vuelve a preguntar.
+
+## Recibos firmados
+
+La app de escritorio de Torbyn (no es abierta y está en pruebas privadas) firma un recibo de las acciones que ve. **En este repositorio está lo necesario para comprobar uno**, sin la app y sin nuestros servidores: [el verificador](verifier).
+
+<p align="center"><img src="docs/img/receipt-es.png" alt="Un recibo exportado por Torbyn, con el guardia encima porque su firma se comprobó" width="420"></p>
+
+1. Alguien te da un recibo: un archivo JSON, o un PDF con el recibo adjunto.
+2. Abres [verificar.html](verifier/README.md) y eliges el archivo.
+3. Escribes la clave de esa persona, que conseguiste **por otro lado**.
+4. Te dice *válido*, *alterado* o *clave desconocida*.
+
+Un recibo válido demuestra que esa clave firmó ese registro, en ese orden, y que nadie lo cambió. **No** demuestra quién estaba delante, que el reloj estuviera en hora, que el agente dijera la verdad ni que no falte nada al final. [Los detalles y el formato](verifier/FORMATO.md).
+
+La línea de órdenes de este repositorio **no** firma recibos. Su registro no los sustituye.
+
+## Qué es abierto y qué no
+
+| Abierto, en este repositorio | No abierto |
+|---|---|
+| Hook, motor de reglas, registro local y línea de órdenes | App de escritorio |
+| Formato del recibo, dos verificadores y sus casos de prueba | Servidor y panel de empresa |
+
+La licencia del código no cubre el nombre ni el personaje de Torbyn.
 
 ## Órdenes
 
@@ -89,7 +125,7 @@ Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tard
 - **El registro no es una prueba.** Son archivos locales sin firmar que tú o cualquier programa tuyo puede cambiar. Crece hasta que lo borres y puede contener trozos de órdenes.
 - **Observar no protege tu trabajo.** Solo se bloquean los archivos de Torbyn y los ajustes de Claude Code.
 
-La lista completa está en [SECURITY.md](SECURITY.md) (en inglés).
+La lista completa está en [SECURITY.es.md](SECURITY.es.md).
 
 ## Si olvidas la frase
 
@@ -101,13 +137,6 @@ No hay forma de cambiarla. En el Explorador o en tu terminal:
 
 Desinstala antes de mover, renombrar o copiar un proyecto: los hooks viajan con la carpeta.
 
-## Planeado, no disponible
-
-- **Recibos firmados** de cada decisión.
-- Un **verificador sin conexión** de esos recibos.
-
-Ninguno está en este repositorio. El registro no los sustituye.
-
 ## Pruebas
 
 ```powershell
@@ -115,6 +144,10 @@ npm test
 ```
 
 Usan carpetas temporales y nunca ejecutan las órdenes peligrosas que juzgan. Necesitan Node.js 20.10 o posterior y tardan varios minutos.
+
+## Contribuir
+
+Se agradecen los cambios pequeños y concretos con su prueba: [CONTRIBUTING.es.md](CONTRIBUTING.es.md). ¿Encontraste una forma de saltarte la protección? [Avisa en privado](https://github.com/Torbyn/torbyn-core/security/advisories/new).
 
 ## Licencia
 

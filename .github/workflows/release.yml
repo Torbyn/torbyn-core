@@ -1,0 +1,21 @@
+name: Release the verifier
+on:
+  push:
+    tags: ["verifier-*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test pruebas/verifier.test.js
+      - run: |
+          cd verifier
+          sha256sum verificar.html verificar.py > SHA256SUMS.txt
+          printf "One file, works offline. / Un solo archivo, funciona sin conexión.\n\n\`\`\`\n%s\n\`\`\`\n" "$(cat SHA256SUMS.txt)" > /tmp/notes.md
+          gh release create "$GITHUB_REF_NAME" verificar.html verificar.py SHA256SUMS.txt --title "Receipt verifier ${GITHUB_REF_NAME#verifier-}" --notes-file /tmp/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,12 +1,24 @@
 # Torbyn (open core)
 
+<p align="center"><img src="docs/img/banner-en.png" alt="Torbyn. Control what your AI agents do, before it happens." width="860"></p>
+
 **English** · [Español](README.es.md)
 
 Torbyn sits between a coding agent and your computer. Before each action it decides: **allow**, **ask you**, or **block**.
 It only works on **Windows with Claude Code**. It is not isolation: it does not protect you from programs already running under your Windows
 account, or from what a program does once you approve it. Approving needs a **passphrase that cannot be recovered** if you forget it.
 
-This is the open core: the hook, the rules engine, the local log and a command line.
+This is the open core: the hook, the rules engine, the local log, a command line and the **receipt verifier**.
+
+**Just want to check a receipt?** [Go to the verifier](verifier). · [torbyn.com](https://torbyn.com) · [All of Torbyn](https://github.com/Torbyn)
+
+```mermaid
+flowchart LR
+  A[Claude Code wants to act] --> T{Torbyn}
+  T -->|allowed by your rules| B[It runs]
+  T -->|not sure| C[It asks you]
+  T -->|never| D[It is blocked]
+```
 
 > **Early version.** Windows and [Claude Code](https://claude.com/claude-code) only. It is a guard rail, **not a sandbox**: read [the limits](#limits) before relying on it.
 > Messages and rule names are in Spanish. Every command also has an English name.
@@ -15,7 +27,7 @@ This is the open core: the hook, the rules engine, the local log and a command l
 
 You need Windows, Node.js 20 or later, and Claude Code 2.1.295 or later. There are no other dependencies.
 
-1. Get this folder and open PowerShell in it.
+1. [Download the code](https://github.com/Torbyn/torbyn-core/archive/refs/heads/main.zip), unzip it and open PowerShell in the folder.
 2. Install it in a project. Start with a throwaway one:
 
    ```powershell
@@ -45,6 +57,30 @@ torbyn approve 1a2b3c4d   # shows the full action, then asks for your passphrase
 
 Then tell the agent to repeat it. The approval works **once**, for that exact action, in that session, for 30 minutes. If a file the
 command names has changed, you are asked again.
+
+## Signed receipts
+
+The Torbyn desktop app (not open, in private testing) signs a receipt of the actions it sees. **This repository has what you need to check one**, without the app and without our servers: [the verifier](verifier).
+
+<p align="center"><img src="docs/img/receipt-en.png" alt="A receipt exported by Torbyn, with the guard standing on it because its signature was verified" width="420"></p>
+
+1. Someone gives you a receipt: a JSON file, or a PDF with the receipt attached.
+2. You open [verificar.html](verifier/README.md) and choose the file.
+3. You type that person's key, which you got **another way**.
+4. It says *valid*, *altered* or *unknown key*.
+
+A valid receipt proves that this key signed this record, in this order, and that nobody changed it. It does **not** prove who was at the computer, that the clock was right, that the agent told the truth, or that nothing is missing at the end. [The details, and the format](verifier/FORMAT.md).
+
+The command line in this repository does **not** sign receipts. Its log is not a substitute.
+
+## What is open and what is not
+
+| Open, in this repository | Not open |
+|---|---|
+| Hook, rules engine, local log, command line | Desktop app |
+| Receipt format, two verifiers and their test cases | Company server and panel |
+
+The Torbyn name and character are not covered by the license of the code.
 
 ## Commands
 
@@ -102,13 +138,6 @@ There is no reset. In File Explorer or your own terminal:
 
 Uninstall before you move, rename or copy a project: the hooks travel with the folder.
 
-## Planned, not available
-
-- **Signed receipts** of each decision.
-- An **offline verifier** for those receipts.
-
-Neither is in this repository. Do not treat the log as a substitute.
-
 ## Tests
 
 ```powershell
@@ -116,6 +145,10 @@ npm test
 ```
 
 They use temporary folders and never run the dangerous commands they judge. They need Node.js 20.10 or later and take several minutes.
+
+## Contributing
+
+Small, specific changes with a test are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Found a way around the protection? [Report it privately](https://github.com/Torbyn/torbyn-core/security/advisories/new).
 
 ## License
 

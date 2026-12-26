@@ -1,9 +1,11 @@
 # Security
 
+**English** · [Español](SECURITY.es.md)
+
 ## Reporting a vulnerability
 
-Please do not open a public issue for a way around the protection. Use GitHub's private vulnerability reporting ("Report a vulnerability"
-in the Security tab) once this repository is published. No other contact exists yet.
+Please do not open a public issue for a way around the protection. [Report it privately](https://github.com/Torbyn/torbyn-core/security/advisories/new).
+If you cannot use GitHub, write to hello@torbyn.com with the subject "Security".
 
 Include the exact action, the mode, the Torbyn commit, and the Claude Code and Node.js versions. Remove any secret first.
 Only the latest version gets fixes.
@@ -60,4 +62,7 @@ load. When coverage is known to be incomplete, the approval screen says so.
 
 Run `torbyn status` now and then, and compare the key fingerprint with the one shown when you installed.
 
-Signed receipts and an offline verifier are planned. They are not implemented here.
+## The receipt verifier
+
+A serious failure would be saying *valid* about something that is not, or the page being able to send data out. Report either one privately. What a receipt
+proves and what it does not is in [verifier/FORMAT.md](verifier/FORMAT.md).

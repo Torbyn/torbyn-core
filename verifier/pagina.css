@@ -1,0 +1,26 @@
+:root { color-scheme: light dark; --fondo: #F5F5F7; --texto: #17181C; --gris: #5B5E68; --linea: #C9CBD3; --caja: #fff; --ok: #17694A; --mal: #A3261E; --duda: #7A5200; }
+@media (prefers-color-scheme: dark) { :root { --fondo: #101114; --texto: #F2F2F4; --gris: #A6A9B4; --linea: #3A3D47; --caja: #1A1C21; --ok: #5CC79A; --mal: #FF8A80; --duda: #F0BE5A; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+header, main { max-width: 44rem; margin: 0 auto; padding: 16px 20px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+header strong { letter-spacing: .2em; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 12px 0; }
+h2 { font-size: 1.05rem; margin: 24px 0 4px; }
+label { display: block; font-weight: 600; margin: 16px 0 4px; }
+input { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--linea); border-radius: 6px; background: var(--caja); color: inherit; }
+#clave, #huella { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+button { font: inherit; padding: 5px 11px; border: 1px solid var(--linea); border-radius: 6px; background: var(--caja); color: inherit; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.nota { color: var(--gris); font-size: .9rem; margin: 6px 0; }
+details { margin-top: 12px; } summary { cursor: pointer; }
+:focus-visible { outline: 3px solid #4C7DF0; outline-offset: 2px; }
+.sello { display: block; margin: 28px auto -10px; position: relative; image-rendering: pixelated; }
+.papel { background: #FCFBF6; color: #1B1B1A; padding: 24px 22px 28px; font: 13px/1.6 ui-monospace, Consolas, monospace; overflow-wrap: anywhere;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 12px 51% repeat-x; }
+.solo { margin-top: 28px; }
+.papel h2 { font: 700 1.35rem/1.3 ui-monospace, Consolas, monospace; margin: 0 0 8px; text-transform: uppercase; text-align: center; }
+.valido h2 { color: #17694A; } .alterado h2, .ilegible h2 { color: #A3261E; } .clave-desconocida h2 { color: #7A5200; }
+.papel article { border-top: 1px dashed #6F6D66; padding: 10px 0; }
+.papel dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 12px; margin: 0; }
+.papel dt { color: #57544C; } .papel dd { margin: 0; white-space: pre-wrap; }

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fjvVIG1XLgndrRuOBBQBbrDZ/CATrES111AACMhDLZE='; style-src 'sha256-nJN/xEOv5cTMhQzfH6UcdjfjEbpmNU6H+eAfTWEwxbw='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Torbyn: verificador de recibos</title>
+<style>:root { color-scheme: light dark; --fondo: #F5F5F7; --texto: #17181C; --gris: #5B5E68; --linea: #C9CBD3; --caja: #fff; --ok: #17694A; --mal: #A3261E; --duda: #7A5200; }
+@media (prefers-color-scheme: dark) { :root { --fondo: #101114; --texto: #F2F2F4; --gris: #A6A9B4; --linea: #3A3D47; --caja: #1A1C21; --ok: #5CC79A; --mal: #FF8A80; --duda: #F0BE5A; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+header, main { max-width: 44rem; margin: 0 auto; padding: 16px 20px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+header strong { letter-spacing: .2em; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 12px 0; }
+h2 { font-size: 1.05rem; margin: 24px 0 4px; }
+label { display: block; font-weight: 600; margin: 16px 0 4px; }
+input { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--linea); border-radius: 6px; background: var(--caja); color: inherit; }
+#clave, #huella { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+button { font: inherit; padding: 5px 11px; border: 1px solid var(--linea); border-radius: 6px; background: var(--caja); color: inherit; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.nota { color: var(--gris); font-size: .9rem; margin: 6px 0; }
+details { margin-top: 12px; } summary { cursor: pointer; }
+:focus-visible { outline: 3px solid #4C7DF0; outline-offset: 2px; }
+.sello { display: block; margin: 28px auto -10px; position: relative; image-rendering: pixelated; }
+.papel { background: #FCFBF6; color: #1B1B1A; padding: 24px 22px 28px; font: 13px/1.6 ui-monospace, Consolas, monospace; overflow-wrap: anywhere;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 12px 51% repeat-x; }
+.solo { margin-top: 28px; }
+.papel h2 { font: 700 1.35rem/1.3 ui-monospace, Consolas, monospace; margin: 0 0 8px; text-transform: uppercase; text-align: center; }
+.valido h2 { color: #17694A; } .alterado h2, .ilegible h2 { color: #A3261E; } .clave-desconocida h2 { color: #7A5200; }
+.papel article { border-top: 1px dashed #6F6D66; padding: 10px 0; }
+.papel dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 12px; margin: 0; }
+.papel dt { color: #57544C; } .papel dd { margin: 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header><strong>TORBYN</strong><div role="group" aria-label="Idioma / Language"><button type="button" data-idioma="es">ES</button><button type="button" data-idioma="en">EN</button></div></header>
+<main>
+<h1 data-t="titulo"></h1>
+<p data-t="intro"></p>
+<form id="datos">
+<label for="archivo" data-t="archivo"></label>
+<input type="file" id="archivo" accept=".json,.pdf,application/json,application/pdf">
+<label for="clave" data-t="clave"></label>
+<input type="text" id="clave" spellcheck="false" autocomplete="off">
+<p class="nota" data-t="claveNota"></p>
+<details><summary data-t="mas"></summary>
+<label for="ultimo" data-t="ultimo"></label>
+<input type="text" id="ultimo" inputmode="numeric" autocomplete="off">
+<label for="huella" data-t="huella"></label>
+<input type="text" id="huella" spellcheck="false" autocomplete="off">
+<p class="nota" data-t="ultimoNota"></p>
+</details>
+</form>
+<div id="resultado" role="status"></div>
+<section><h2 data-t="queSi"></h2><p data-t="si"></p><h2 data-t="queNo"></h2><p data-t="no"></p></section>
+</main>
+<script>'use strict';
+// Comprueba un archivo de recibos de Torbyn. Sin red, sin Torbyn y sin fiarse del equipo que lo hizo. El formato está en FORMATO.md.
+// Este mismo texto va dentro de verificar.html y lo usa verificar.mjs. Está escrito aparte del código que firma, a propósito.
+const FORMATO_ARCHIVO = 'torbyn.recibos/1';
+const FORMATO = 'torbyn.recibo-accion/1';
+const DOMINIO = 'torbyn-recibo-accion/1\n';
+const PARTES = ['accion', 'contexto', 'decision', 'interno', 'publico'];
+const PRIMERO = '0'.repeat(64);
+const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const SPKI = '3059301306072a8648ce3d020106082a8648ce3d03010703420004';
+const MAX = { bytes: 64 * 1024 * 1024, hondo: 24, texto: 200000 };
+
+class Mal extends Error { constructor(porque, donde = null) { super(porque); this.porque = porque; this.donde = donde; } }
+
+// Un PDF exportado por Torbyn lleva dentro el archivo de recibos, sin comprimir (FORMATO.md, «Dentro de un PDF»). Se saca ese y nada más: el dibujo del PDF no se mira.
+const empieza = (b, ...x) => x.every((v, i) => b[i] === v);
+function sacarDelPdf(b) {
+  if (b.length > MAX.bytes) throw new Mal('grande');
+  let s = '';
+  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+  const hay = [...s.matchAll(/\n[0-9]{1,9} 0 obj\n<<\/Type \/EmbeddedFile \/Subtype \/application#2Fjson \/Params <<\/Size ([0-9]{1,9})>> \/Length ([0-9]{1,9})>>\nstream\n/g)];
+  if (hay.length !== 1 || hay[0][1] !== hay[0][2]) throw new Mal('pdf');
+  const desde = hay[0].index + hay[0][0].length;
+  const hasta = desde + Number(hay[0][2]);
+  if (!s.startsWith('\nendstream\nendobj\n', hasta)) throw new Mal('pdf');
+  return b.subarray(desde, hasta);
+}
+
+// JSON sin segundas lecturas: rechaza claves repetidas, decimales, medios caracteres y lo que sobre. JSON.parse se queda con la última clave repetida.
+function leerJson(bytes) {
+  if (bytes.length > MAX.bytes) throw new Mal('grande');
+  let s;
+  try { s = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw new Mal('json'); }
+  let i = 0;
+  const mal = () => { throw new Mal('json'); };
+  const hueco = () => { while (s[i] === ' ' || s[i] === '\t' || s[i] === '\n' || s[i] === '\r') i += 1; };
+  const ESCAPES = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+  function texto() {
+    if (s[i] !== '"') mal();
+    i += 1;
+    let r = '';
+    for (;;) {
+      const c = s[i];
+      if (c === undefined || c < ' ') mal();
+      i += 1;
+      if (c === '"') break;
+      if (c !== '\\') { r += c; continue; }
+      const e = s[i];
+      i += 1;
+      if (e === 'u') { const h = s.slice(i, i + 4); if (!/^[0-9a-fA-F]{4}$/.test(h)) mal(); r += String.fromCharCode(parseInt(h, 16)); i += 4; } else if (Object.hasOwn(ESCAPES, e ?? '')) r += ESCAPES[e]; else mal();
+    }
+    if (r.length > MAX.texto || /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(r)) mal();
+    return r;
+  }
+  function valor(hondo) {
+    if (hondo > MAX.hondo) mal();
+    hueco();
+    const c = s[i];
+    if (c === '"') return texto();
+    if (c === '{') {
+      const o = Object.create(null);
+      i += 1; hueco();
+      if (s[i] === '}') { i += 1; return o; }
+      for (;;) {
+        hueco();
+        const k = texto();
+        if (Object.hasOwn(o, k)) mal();
+        hueco();
+        if (s[i] !== ':') mal();
+        i += 1;
+        o[k] = valor(hondo + 1);
+        hueco();
+        if (s[i] === ',') { i += 1; continue; }
+        if (s[i] === '}') { i += 1; return o; }
+        mal();
+      }
+    }
+    if (c === '[') {
+      const l = [];
+      i += 1; hueco();
+      if (s[i] === ']') { i += 1; return l; }
+      for (;;) {
+        l.push(valor(hondo + 1));
+        hueco();
+        if (s[i] === ',') { i += 1; continue; }
+        if (s[i] === ']') { i += 1; return l; }
+        mal();
+      }
+    }
+    for (const [t, v] of [['true', true], ['false', false], ['null', null]]) if (s.startsWith(t, i)) { i += t.length; return v; }
+    const m = /^-?(?:0|[1-9][0-9]*)(?![0-9.eE])/.exec(s.slice(i, i + 24));
+    if (!m || m[0] === '-0' || !Number.isSafeInteger(Number(m[0]))) mal();
+    i += m[0].length;
+    return Number(m[0]);
+  }
+  const v = valor(0);
+  hueco();
+  if (i !== s.length) mal();
+  return v;
+}
+
+function canonico(v) {
+  if (Array.isArray(v)) return `[${v.map(canonico).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonico(v[k])}`).join(',')}}`;
+  return JSON.stringify(v);
+}
+const deHex = (h) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
+const aHex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+const bytes = (s) => new TextEncoder().encode(s);
+const sha256 = async (b) => aHex(new Uint8Array(await crypto.subtle.digest('SHA-256', b)));
+function deBase64(s, largo) {
+  if (typeof s !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return null;
+  let b;
+  try { b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); } catch { return null; }
+  return b.length === largo && btoa(String.fromCharCode(...b)) === s ? b : null;
+}
+const esHex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
+const exacto = (o, ...claves) => o !== null && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).sort().join() === claves.sort().join();
+const esNumero = (n) => Number.isSafeInteger(n) && n >= 1;
+
+async function abrirClave(k) {
+  if (!exacto(k, 'algoritmo', 'id', 'publica') || k.algoritmo !== 'ES256') throw new Mal('formato');
+  const der = deBase64(k.publica, 91);
+  if (!der || !aHex(der).startsWith(SPKI) || await sha256(der) !== k.id) throw new Mal('formato');
+  try { return await crypto.subtle.importKey('spki', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); } catch { throw new Mal('formato'); }
+}
+
+function mirarForma(r) {
+  if (!exacto(r, 'cuerpo', 'firma', 'abierto')) throw new Mal('formato');
+  const c = r.cuerpo;
+  const n = c?.numero;
+  if (!exacto(c, 'formato', 'numero', 'anterior', 'hora', 'clave', 'compromisos', ...(n === 1 ? ['inicio'] : [])) || c.formato !== FORMATO || !esNumero(n) || !esHex(c.anterior, 64) || !esHex(c.clave, 64) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(c.hora)) throw new Mal('formato', n);
+  if ((n === 1) !== (c.anterior === PRIMERO) || !exacto(c.compromisos, ...PARTES) || PARTES.some((p) => !esHex(c.compromisos[p], 64))) throw new Mal('formato', n);
+  if (n === 1) {
+    const a = c.inicio?.anterior;
+    if (!exacto(c.inicio, 'motivo', 'anterior') || typeof c.inicio.motivo !== 'string' || (a !== null && (!exacto(a, 'clave', 'numero', 'huella') || !esHex(a.clave, 64) || !(a.numero === null ? a.huella === null : esNumero(a.numero) && esHex(a.huella, 64))))) throw new Mal('formato', n);
+  }
+  if (r.abierto === null || typeof r.abierto !== 'object' || Object.keys(r.abierto).some((p) => !PARTES.includes(p) || !exacto(r.abierto[p], 'sal', 'valor') || !esHex(r.abierto[p].sal, 64))) throw new Mal('formato', n);
+}
+
+// archivo: Uint8Array. conocidas: huellas de clave (64 hex) que quien comprueba consiguió por otro lado. ultimo: {numero, huella} que ya tuviera de esa clave.
+// -> {veredicto: 'valido' | 'alterado' | 'clave-desconocida' | 'ilegible', porque, donde, clase, claves, recibos, huecos, reloj, hasta}
+//   valido: nada se cambió desde que se firmó, y las claves son las que se dieron por conocidas. No dice que lo anotado sea verdad.
+async function verificar(archivo, { conocidas = [], ultimo = null } = {}) {
+  const base = { pdf: false, porque: null, donde: null, clase: null, claves: [], recibos: [], huecos: [], reloj: [], hasta: [] };
+  if (!globalThis.crypto?.subtle) return { ...base, veredicto: 'ilegible', porque: 'navegador' };
+  let x;
+  try {
+    if (empieza(archivo, 0x89, 0x50, 0x4e, 0x47) || empieza(archivo, 0xff, 0xd8, 0xff)) throw new Mal('imagen');
+    base.pdf = empieza(archivo, 0x25, 0x50, 0x44, 0x46, 0x2d);
+    x = leerJson(base.pdf ? sacarDelPdf(archivo) : archivo);
+    if (x?.formato !== FORMATO_ARCHIVO) throw new Mal('no-es');
+  } catch (e) { if (e instanceof Mal) return { ...base, veredicto: 'ilegible', porque: e.porque }; throw e; }
+  const r = { ...base };
+  try {
+    if (!exacto(x, 'formato', 'clase', 'exportado', 'claves', 'recibos') || !['recibo', 'historial'].includes(x.clase) || !Array.isArray(x.claves) || !Array.isArray(x.recibos) || !x.recibos.length || !x.claves.length) throw new Mal('formato');
+    r.clase = x.clase;
+    const llaves = new Map();
+    for (const k of x.claves) { const llave = await abrirClave(k); if (llaves.has(k.id)) throw new Mal('formato'); llaves.set(k.id, llave); }
+    r.claves = [...llaves.keys()];
+    const finales = new Map(); // clave -> último {numero, huella, hora}
+    let anterior = null;
+    for (const recibo of x.recibos) {
+      mirarForma(recibo);
+      const { cuerpo: c, firma, abierto } = recibo;
+      const llave = llaves.get(c.clave);
+      if (!llave) throw new Mal('formato', c.numero);
+      const f = deBase64(firma, 64);
+      const mensaje = bytes(`${DOMINIO}${canonico(c)}`);
+      if (!f || BigInt(`0x${aHex(f.subarray(32))}`) > N / 2n || !await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, llave, f, mensaje)) throw new Mal('firma', c.numero);
+      const huella = await sha256(mensaje);
+      for (const [parte, { sal, valor }] of Object.entries(abierto)) if (await sha256(bytes(`${DOMINIO}parte=${parte}\nsal=${sal}\n${canonico(valor)}`)) !== c.compromisos[parte]) throw new Mal('contenido', c.numero);
+      const antes = finales.get(c.clave);
+      if (antes && anterior.clave !== c.clave) throw new Mal('orden', c.numero);
+      if (antes && c.numero <= antes.numero) throw new Mal(c.numero === antes.numero ? 'repetido' : 'orden', c.numero);
+      if (antes && c.numero === antes.numero + 1 && c.anterior !== antes.huella) throw new Mal('enlace', c.numero);
+      if (antes && c.numero > antes.numero + 1) r.huecos.push({ clave: c.clave, desde: antes.numero + 1, hasta: c.numero - 1 });
+      if (!antes && x.clase === 'historial' && c.numero > 1) r.huecos.push({ clave: c.clave, desde: 1, hasta: c.numero - 1 });
+      if (antes && c.hora < antes.hora) r.reloj.push(c.numero);
+      // Una cadena que sigue a otra tiene que encajar con cómo acabó la anterior.
+      const a = c.numero === 1 ? c.inicio.anterior : null;
+      const previa = a && finales.get(a.clave);
+      if (previa && a.numero !== null) {
+        if (a.numero < previa.numero || (a.numero === previa.numero && a.huella !== previa.huella)) throw new Mal('enlace', c.numero);
+        if (a.numero > previa.numero && x.clase === 'historial') r.huecos.push({ clave: a.clave, desde: previa.numero + 1, hasta: a.numero });
+      }
+      anterior = c;
+      finales.set(c.clave, { numero: c.numero, huella, hora: c.hora });
+      if (ultimo && ultimo.numero === c.numero && ultimo.clave === c.clave && ultimo.huella !== huella) throw new Mal('otro', c.numero);
+      r.recibos.push({ numero: c.numero, hora: c.hora, clave: c.clave, huella, inicio: c.inicio ?? null, partes: Object.fromEntries(Object.entries(abierto).map(([p, v]) => [p, v.valor])) });
+    }
+    r.hasta = [...finales].map(([clave, u]) => ({ clave, numero: u.numero, huella: u.huella }));
+    if (ultimo && x.clase === 'historial' && (finales.get(ultimo.clave)?.numero ?? 0) < ultimo.numero) throw new Mal('recorte', ultimo.numero);
+    if (x.clase === 'historial' && r.huecos.length) throw new Mal('falta', r.huecos[0].desde);
+  } catch (e) {
+    if (!(e instanceof Mal)) throw e;
+    return { ...r, recibos: [], veredicto: 'alterado', porque: e.porque, donde: e.donde };
+  }
+  const buenas = new Set(conocidas.map((h) => String(h).toLowerCase().replace(/[^0-9a-f]/g, '')));
+  return { ...r, veredicto: r.claves.every((k) => buenas.has(k)) ? 'valido' : 'clave-desconocida' };
+}
+/* fin */
+
+const SELLO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNCAxOCIgd2lkdGg9IjI4MCIgaGVpZ2h0PSIzNjAiIHNoYXBlLXJlbmRlcmluZz0iY3Jpc3BFZGdlcyI+PHJlY3QgeD0iNCIgeT0iMCIgd2lkdGg9IjUiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjMiIHk9IjEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSI0IiB5PSIxIiB3aWR0aD0iNSIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZkMjNmIi8+PHJlY3QgeD0iOSIgeT0iMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIzIiB5PSIyIiB3aWR0aD0iNyIgaGVpZ2h0PSIxIiBmaWxsPSIjZmZkMjNmIi8+PHJlY3QgeD0iMTAiIHk9IjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIxIiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMiIgeT0iMyIgd2lkdGg9IjkiIGhlaWdodD0iMSIgZmlsbD0iIzIyMjY0ZiIvPjxyZWN0IHg9IjExIiB5PSIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMiIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjMiIHk9IjQiIHdpZHRoPSI2IiBoZWlnaHQ9IjEiIGZpbGw9IiNmMmI0OGMiLz48cmVjdCB4PSI5IiB5PSI0IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMiIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjMiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNmMmI0OGMiLz48cmVjdCB4PSI0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMjIyNjRmIi8+PHJlY3QgeD0iNSIgeT0iNSIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iI2YyYjQ4YyIvPjxyZWN0IHg9IjgiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMyMjI2NGYiLz48cmVjdCB4PSI5IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZjJiNDhjIi8+PHJlY3QgeD0iMTAiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIyIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjYiIGhlaWdodD0iMSIgZmlsbD0iI2YyYjQ4YyIvPjxyZWN0IHg9IjkiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIyIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMyIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2YyYjQ4YyIvPjxyZWN0IHg9IjQiIHk9IjciIHdpZHRoPSI0IiBoZWlnaHQ9IjEiIGZpbGw9IiMyMjI2NGYiLz48cmVjdCB4PSI4IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZjJiNDhjIi8+PHJlY3QgeD0iOSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjIiIHk9IjgiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSI0IiB5PSI4IiB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSIjZjJiNDhjIi8+PHJlY3QgeD0iOCIgeT0iOCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjEiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIyIiB5PSI5IiB3aWR0aD0iOCIgaGVpZ2h0PSIxIiBmaWxsPSIjMjU4NTkwIi8+PHJlY3QgeD0iMTAiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIwIiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjEiIHk9IjEwIiB3aWR0aD0iNCIgaGVpZ2h0PSIxIiBmaWxsPSIjMjU4NTkwIi8+PHJlY3QgeD0iNSIgeT0iMTAiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSI3IiB5PSIxMCIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzI1ODU5MCIvPjxyZWN0IHg9IjExIiB5PSIxMCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjAiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMSIgeT0iMTEiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMyNTg1OTAiLz48cmVjdCB4PSIzIiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjQiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMjU4NTkwIi8+PHJlY3QgeD0iNSIgeT0iMTEiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSI3IiB5PSIxMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iIzI1ODU5MCIvPjxyZWN0IHg9IjgiIHk9IjExIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iOSIgeT0iMTEiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMyNTg1OTAiLz48cmVjdCB4PSIxMSIgeT0iMTEiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNmMmI0OGMiLz48cmVjdCB4PSIxMyIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIwIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjEiIHk9IjEyIiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMjU4NTkwIi8+PHJlY3QgeD0iMyIgeT0iMTIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSI0IiB5PSIxMiIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzI1ODU5MCIvPjxyZWN0IHg9IjgiIHk9IjEyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iOSIgeT0iMTIiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMyNTg1OTAiLz48cmVjdCB4PSIxMSIgeT0iMTIiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIwIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjEiIHk9IjEzIiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjZjJiNDhjIi8+PHJlY3QgeD0iMyIgeT0iMTMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSI0IiB5PSIxMyIgd2lkdGg9IjQiIGhlaWdodD0iMSIgZmlsbD0iIzI1ODU5MCIvPjxyZWN0IHg9IjgiIHk9IjEzIiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iMSIgeT0iMTQiIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSI0IiB5PSIxNCIgd2lkdGg9IjIiIGhlaWdodD0iMSIgZmlsbD0iIzIyMjY0ZiIvPjxyZWN0IHg9IjYiIHk9IjE0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iNyIgeT0iMTQiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMyMjI2NGYiLz48cmVjdCB4PSI5IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjMiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iNCIgeT0iMTUiIHdpZHRoPSIyIiBoZWlnaHQ9IjEiIGZpbGw9IiMyMjI2NGYiLz48cmVjdCB4PSI2IiB5PSIxNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjciIHk9IjE1IiB3aWR0aD0iMiIgaGVpZ2h0PSIxIiBmaWxsPSIjMjIyNjRmIi8+PHJlY3QgeD0iOSIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSIyIiB5PSIxNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjMiIHk9IjE2IiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjMjIyNjRmIi8+PHJlY3QgeD0iNiIgeT0iMTYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48cmVjdCB4PSI3IiB5PSIxNiIgd2lkdGg9IjMiIGhlaWdodD0iMSIgZmlsbD0iIzIyMjY0ZiIvPjxyZWN0IHg9IjEwIiB5PSIxNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIgZmlsbD0iI2Q5ZGVmMiIvPjxyZWN0IHg9IjMiIHk9IjE3IiB3aWR0aD0iMyIgaGVpZ2h0PSIxIiBmaWxsPSIjZDlkZWYyIi8+PHJlY3QgeD0iNyIgeT0iMTciIHdpZHRoPSIzIiBoZWlnaHQ9IjEiIGZpbGw9IiNkOWRlZjIiLz48L3N2Zz4=';
+const T = {
+  es: {
+    titulo: 'Comprueba un recibo de Torbyn', intro: 'Todo ocurre en este navegador. La página no puede conectarse a internet y no le pregunta nada a Torbyn.', archivo: 'Archivo de recibos (.json o .pdf)',
+    clave: 'Clave de quien lo firmó', claveNota: 'Son 64 letras y números. Pídesela a esa persona por otro lado: en persona, por teléfono o en el panel de su empresa. Si la copias del mismo archivo, no prueba nada. Si hay varias, sepáralas con comas.',
+    mas: 'Ya tenía un recibo posterior', ultimo: 'Número del último recibo que conoces', huella: 'Su huella', ultimoNota: 'Sirve para notar si alguien borró los últimos recibos de un historial.',
+    queSi: 'Qué demuestra', si: 'Que la clave que has escrito firmó esos registros, en ese orden, y que nadie los cambió después.', queNo: 'Qué no demuestra',
+    no: 'Quién estaba delante de la computadora, que su reloj estuviera en hora, ni que el agente dijera la verdad sobre lo que hizo. Quien controle del todo esa cuenta de Windows puede hacer que se firme algo falso.',
+    v: { valido: 'Válido', alterado: 'Alterado', 'clave-desconocida': 'Clave desconocida', ilegible: 'No se puede leer' },
+    d: {
+      valido: 'Nadie ha cambiado nada desde que se firmó, y la clave es la que has escrito.', alterado: 'No es como se firmó, o falta algo. No te fíes de este archivo.',
+      'clave-desconocida': 'Las firmas encajan con la clave que viene en el archivo, pero no es una que hayas escrito. Cualquiera puede hacer un archivo así con una clave suya.', ilegible: 'No es un archivo de recibos de Torbyn, o está roto.',
+    },
+    p: {
+      firma: 'La firma no corresponde a lo que dice el recibo', contenido: 'Lo que se enseña no es lo que se firmó', enlace: 'No encaja con el recibo anterior', repetido: 'Hay un recibo repetido', orden: 'Los recibos no están en orden', falta: 'Falta un recibo',
+      recorte: 'Faltan recibos del final', otro: 'Este recibo no es el que tú conocías con ese número', formato: 'El recibo está incompleto o tiene algo que no debería', json: 'El archivo está dañado', pdf: 'Este PDF no lleva dentro un recibo firmado. Si alguien lo volvió a guardar con otro programa, pide el original o el JSON', imagen: 'Una imagen no se puede comprobar. Pide el JSON o el PDF original', 'no-es': 'No es un archivo de recibos de Torbyn', grande: 'El archivo es demasiado grande', navegador: 'Este navegador no puede comprobar firmas. Prueba con otro',
+    },
+    n: 'Recibo n.º', hora: 'Hora de esa computadora', proyecto: 'Proyecto', tipo: 'Tipo', paso: 'Qué pasó', archivoDe: 'Archivo', lineas: 'Líneas', regla: 'Regla', pidio: 'Pidió', donde: 'Carpeta', motivo: 'Por qué', laHuella: 'Huella', claves: 'Clave del archivo',
+    sueltos: 'Este archivo no trae los recibos', a: 'a', yEsNormal: 'Es normal si solo te dieron algunos.', reloj: 'El reloj de esa computadora fue hacia atrás en el recibo', delPdf: 'Esto es lo que se firmó, sacado de dentro del PDF. El dibujo del PDF no se comprueba: si dice otra cosa, no te fíes de él.', cerrado: 'Sin abrir: quien lo exportó decidió no enseñarlo.', recorte: 'Si alguien borró los últimos recibos, aquí no se puede saber sin conocer uno posterior.', yMas: 'recibos más, también comprobados.', nueva: 'Empieza una cadena nueva',
+    pasos: { pasada: 'Torbyn la dejó pasar', pasada_con_aprobacion: 'Pasó con la aprobación de la persona', solo_registrada: 'Pasó: solo se observaba', en_cola: 'Quedó esperando permiso', cola_llena: 'Negada: había demasiadas esperando', bloqueada: 'Bloqueada', rechazada: 'Negada otra vez', ejecutada: 'El agente dice que terminó', fallo: 'El agente dice que terminó con error', aprobacion: 'La persona la aprobó', rechazo: 'La persona la negó', ajustes: 'Cambiaron los ajustes' },
+    clases: { Archivo: 'Archivo', Orden: 'Orden', Red: 'Red', Ajustes: 'Ajustes', Otro: 'Otro' }, sello: 'Sello de Torbyn: recibo válido',
+  },
+  en: {
+    titulo: 'Check a Torbyn receipt', intro: 'Everything happens in this browser. The page cannot connect to the internet and asks Torbyn nothing.', archivo: 'Receipt file (.json or .pdf)',
+    clave: 'Key of whoever signed it', claveNota: '64 letters and numbers. Ask that person for it another way: face to face, by phone or in their company panel. Copied from the same file, it proves nothing. If there are several, separate them with commas.',
+    mas: 'I already had a later receipt', ultimo: 'Number of the last receipt you know', huella: 'Its fingerprint', ultimoNota: 'It reveals whether someone deleted the last receipts of a history.',
+    queSi: 'What it proves', si: 'That the key you typed signed those records, in that order, and that nobody changed them afterwards.', queNo: 'What it does not prove',
+    no: 'Who was at the computer, that its clock was right, or that the agent told the truth about what it did. Whoever fully controls that Windows account can get something false signed.',
+    v: { valido: 'Valid', alterado: 'Altered', 'clave-desconocida': 'Unknown key', ilegible: 'Cannot be read' },
+    d: {
+      valido: 'Nobody has changed anything since it was signed, and the key is the one you typed.', alterado: 'It is not as it was signed, or something is missing. Do not trust this file.',
+      'clave-desconocida': 'The signatures match the key inside the file, but it is not one you typed. Anyone can make a file like this with a key of their own.', ilegible: 'This is not a Torbyn receipt file, or it is broken.',
+    },
+    p: {
+      firma: 'The signature does not match what the receipt says', contenido: 'What is shown is not what was signed', enlace: 'It does not follow from the previous receipt', repetido: 'A receipt is repeated', orden: 'The receipts are out of order', falta: 'A receipt is missing',
+      recorte: 'Receipts are missing at the end', otro: 'This receipt is not the one you knew by that number', formato: 'The receipt is incomplete or has something it should not', json: 'The file is damaged', pdf: 'This PDF does not carry a signed receipt inside. If someone saved it again with another program, ask for the original or the JSON', imagen: 'An image cannot be verified. Ask for the JSON or the original PDF', 'no-es': 'This is not a Torbyn receipt file', grande: 'The file is too large', navegador: 'This browser cannot check signatures. Try another one',
+    },
+    n: 'Receipt no.', hora: 'Time on that computer', proyecto: 'Project', tipo: 'Type', paso: 'What happened', archivoDe: 'File', lineas: 'Lines', regla: 'Rule', pidio: 'Asked for', donde: 'Folder', motivo: 'Why', laHuella: 'Fingerprint', claves: 'Key in the file',
+    sueltos: 'This file does not include receipts', a: 'to', yEsNormal: 'That is normal if you were only given some.', reloj: 'That computer’s clock went backwards at receipt', delPdf: 'This is what was signed, taken from inside the PDF. The drawing in the PDF is not verified: if it says something else, do not trust it.', cerrado: 'Not opened: whoever exported it chose not to show it.', recorte: 'If someone deleted the last receipts, it cannot be known here without a later one.', yMas: 'more receipts, also checked.', nueva: 'A new chain starts',
+    pasos: { pasada: 'Torbyn let it through', pasada_con_aprobacion: 'Went through with the person’s approval', solo_registrada: 'Went through: only observing', en_cola: 'Left waiting for permission', cola_llena: 'Denied: too many waiting', bloqueada: 'Blocked', rechazada: 'Denied again', ejecutada: 'The agent says it finished', fallo: 'The agent says it finished with an error', aprobacion: 'The person approved it', rechazo: 'The person denied it', ajustes: 'Settings changed' },
+    clases: { Archivo: 'File', Orden: 'Command', Red: 'Network', Ajustes: 'Settings', Otro: 'Other' }, sello: 'Torbyn seal: valid receipt',
+  },
+};
+const MAX_VISTOS = 200;
+const $ = (id) => document.getElementById(id);
+let idioma = /^es\b/i.test(navigator.language) ? 'es' : 'en';
+let bytesDe = null;
+let turno = 0;
+const el = (que, clase, ...hijos) => { const e = document.createElement(que); if (clase) e.className = clase; e.append(...hijos.filter((h) => h !== null && h !== undefined && h !== false)); return e; };
+// Lo del archivo entra como texto, con lo invisible a la vista: no puede esconder ni dar la vuelta a nada.
+const ver = (v) => String(v ?? '').replace(/(?![\n ])[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
+
+function textos() {
+  document.documentElement.lang = idioma;
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[idioma][e.dataset.t]; });
+  document.querySelectorAll('[data-idioma]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.idioma === idioma)));
+}
+function uno(r, t) {
+  const p = r.partes.publico;
+  const filas = [[t.hora, r.hora]];
+  if (p) filas.push([t.proyecto, p.proyecto], [t.tipo, t.clases[p.clase] ?? p.clase], [t.paso, t.pasos[p.paso] ?? p.paso], [t.archivoDe, p.archivo], [t.lineas, p.mas || p.menos ? `+${p.mas} −${p.menos}` : null], [t.regla, p.regla]);
+  if (r.partes.accion) filas.push([t.pidio, `${r.partes.accion.herramienta ?? ''} ${r.partes.accion.resumen ?? ''}`], [t.donde, r.partes.accion.cwd]);
+  if (r.partes.decision?.decision?.motivo) filas.push([t.motivo, r.partes.decision.decision.motivo]);
+  filas.push([t.laHuella, r.huella]);
+  return el('article', '', el('strong', '', `${t.n} ${r.numero}`), r.inicio && el('p', '', `${t.nueva}.`), !p && el('p', '', t.cerrado), el('dl', '', ...filas.filter(([, v]) => v !== null && v !== undefined && v !== '').flatMap(([k, v]) => [el('dt', '', k), el('dd', '', ver(v))])));
+}
+async function pintar() {
+  const mio = ++turno;
+  const t = T[idioma];
+  if (!bytesDe) return;
+  const conocidas = $('clave').value.split(/[,;\n]+/).map((x) => x.toLowerCase().replace(/[^0-9a-f]/g, '')).filter((x) => x.length === 64);
+  const n = Number($('ultimo').value.replace(/\D/g, ''));
+  const h = $('huella').value.toLowerCase().replace(/[^0-9a-f]/g, '');
+  const r = await verificar(bytesDe, { conocidas, ultimo: conocidas.length === 1 && n > 0 && h.length === 64 ? { clave: conocidas[0], numero: n, huella: h } : null });
+  if (mio !== turno) return;
+  const notas = r.pdf && r.recibos.length ? [t.delPdf] : [];
+  if (r.veredicto === 'valido' || r.veredicto === 'clave-desconocida') {
+    for (const x of r.huecos.slice(0, 20)) notas.push(`${t.sueltos} ${x.desde}${x.hasta > x.desde ? ` ${t.a} ${x.hasta}` : ''}. ${t.yEsNormal}`);
+    for (const x of r.reloj.slice(0, 20)) notas.push(`${t.reloj} ${x}.`);
+    if (r.clase === 'historial') notas.push(t.recorte);
+  }
+  const papel = el('div', 'papel', el('h2', '', t.v[r.veredicto]), el('p', '', t.d[r.veredicto]), r.porque && el('p', '', `${t.p[r.porque] ?? r.porque}${r.donde ? ` (${t.n} ${r.donde})` : ''}.`), ...notas.map((x) => el('p', '', x)),
+    r.veredicto === 'clave-desconocida' && el('p', '', `${t.claves}: ${r.claves.join(', ')}`), ...r.recibos.slice(-MAX_VISTOS).reverse().map((x) => uno(x, t)), r.recibos.length > MAX_VISTOS && el('p', '', `${r.recibos.length - MAX_VISTOS} ${t.yMas}`));
+  // El sello, solo con el veredicto bueno.
+  const sello = r.veredicto === 'valido' ? Object.assign(new Image(70, 90), { className: 'sello', src: SELLO, alt: t.sello }) : null;
+  $('resultado').className = r.veredicto;
+  $('resultado').replaceChildren(...[sello, sello ? papel : el('div', 'solo', papel)].filter(Boolean));
+}
+document.querySelectorAll('[data-idioma]').forEach((b) => b.addEventListener('click', () => { idioma = b.dataset.idioma; textos(); pintar(); }));
+$('archivo').addEventListener('change', async () => { const [f] = $('archivo').files; bytesDe = f ? new Uint8Array(await f.arrayBuffer()) : null; $('resultado').replaceChildren(); pintar(); });
+for (const id of ['clave', 'ultimo', 'huella']) $(id).addEventListener('input', pintar);
+$('datos').addEventListener('submit', (e) => e.preventDefault());
+textos();
+</script>
+</body>
+</html>

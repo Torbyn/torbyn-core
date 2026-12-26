@@ -1,0 +1,13 @@
+name: Idea
+description: Something you miss / Algo que echas en falta
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem do you have? / ¿Qué problema tienes?
+      description: The situation, before the solution / La situación, antes que la solución
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / ¿Qué te ayudaría?

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@GUION@'; style-src 'sha256-@ESTILO@'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Torbyn: verificador de recibos</title>
+<style>@CSS@</style>
+</head>
+<body>
+<header><strong>TORBYN</strong><div role="group" aria-label="Idioma / Language"><button type="button" data-idioma="es">ES</button><button type="button" data-idioma="en">EN</button></div></header>
+<main>
+<h1 data-t="titulo"></h1>
+<p data-t="intro"></p>
+<form id="datos">
+<label for="archivo" data-t="archivo"></label>
+<input type="file" id="archivo" accept=".json,.pdf,application/json,application/pdf">
+<label for="clave" data-t="clave"></label>
+<input type="text" id="clave" spellcheck="false" autocomplete="off">
+<p class="nota" data-t="claveNota"></p>
+<details><summary data-t="mas"></summary>
+<label for="ultimo" data-t="ultimo"></label>
+<input type="text" id="ultimo" inputmode="numeric" autocomplete="off">
+<label for="huella" data-t="huella"></label>
+<input type="text" id="huella" spellcheck="false" autocomplete="off">
+<p class="nota" data-t="ultimoNota"></p>
+</details>
+</form>
+<div id="resultado" role="status"></div>
+<section><h2 data-t="queSi"></h2><p data-t="si"></p><h2 data-t="queNo"></h2><p data-t="no"></p></section>
+</main>
+<script>@JS@</script>
+</body>
+</html>

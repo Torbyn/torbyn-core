@@ -1,0 +1,160 @@
+{
+ "formato": "torbyn.recibos/1",
+ "clase": "recibo",
+ "exportado": "2026-12-25T15:10:00.000Z",
+ "claves": [
+  {
+   "algoritmo": "ES256",
+   "id": "9df6c65b704f0d33c394edcf69b51e78a1ede378c794b4ce6ff3b148a993e312",
+   "publica": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwWvK8S0gZ8u65dTFVJMcRUNEBQGaEyForn2d7p4m+Ahrlvup2lyY6j/swMEXtThqBawOitjAICPuFfKptdHypw=="
+  }
+ ],
+ "recibos": [
+  {
+   "cuerpo": {
+    "formato": "torbyn.recibo-accion/1",
+    "numero": 1,
+    "anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+    "hora": "2026-12-25T15:03:41.000Z",
+    "clave": "9df6c65b704f0d33c394edcf69b51e78a1ede378c794b4ce6ff3b148a993e312",
+    "compromisos": {
+     "publico": "7e648acd25f022f7ef5f8d116b9384b65d79fb269f1fffaf5e288f3a2e7fae7c",
+     "accion": "12157f67be8d2104df88a925b910d839eeb00b39af5698e28f4f72a420601464",
+     "contexto": "dffec0df54ca268527f1bbc814905dd4a7babf245b360506f3a4435b8c4926e1",
+     "decision": "e0ce7f9229b728d873ad78a1df76fc6d7527283bb2548b57ab22bdb25e143242",
+     "interno": "a04365309ae0b892bd3225279e97e0052ace11eb0d81f9e7850a850aeca5985d"
+    },
+    "inicio": {
+     "motivo": "primera",
+     "anterior": null
+    }
+   },
+   "firma": "qd3Uelwj1IIjy506ee/HIrKkrxKiXhy64+7AbRa4OfBVo/yNsSZzsImXTm57RUJ14OT3v9VLBu+Vn65lmGBD7Q==",
+   "abierto": {
+    "publico": {
+     "sal": "c86ec2a1bce4fc5d46e22af68547053e840f0db54e3132e284c8173bfe1b9ddf",
+     "valor": {
+      "evento": "e1",
+      "tipo": "decision",
+      "paso": "pasada_con_aprobacion",
+      "clase": "Orden",
+      "proyecto": "online-shop",
+      "archivo": null,
+      "mas": 0,
+      "menos": 0,
+      "regla": "enviar-o-desplegar",
+      "modo": "controlar",
+      "alarma": false,
+      "enlaces": {
+       "llamada": "8cd281c203cf7500622b6e0d",
+       "cola": "55b30f4192a88acc66f8baea"
+      }
+     }
+    },
+    "accion": {
+     "sal": "c40f369a53be2e568ced5b66d7bf59c154c84b72c0a58da48cdfb4f99d9603ae",
+     "valor": {
+      "herramienta": "Bash",
+      "resumen": "git push origin main",
+      "cwd": "C:\\projects\\online-shop",
+      "detalle": null
+     }
+    },
+    "contexto": {
+     "sal": "b042f953083cefa117260499973a40077e50b9d8763e8d57d7a75b745ffee052",
+     "valor": {
+      "proyecto": {
+       "id": "x",
+       "raiz": "C:\\projects\\online-shop"
+      },
+      "agente": {
+       "sesion": "example",
+       "llamada": "t1"
+      }
+     }
+    },
+    "decision": {
+     "sal": "1302116459d3f7d2cc3dd2dc561cb9a64831cf270573658efdede60b68393c7d",
+     "valor": {
+      "decision": {
+       "resultado": "preguntar",
+       "aplicada": "pasada_con_aprobacion",
+       "regla": "enviar-o-desplegar",
+       "motivo": "",
+       "modo": "controlar"
+      },
+      "aprobacion": null
+     }
+    }
+   }
+  },
+  {
+   "cuerpo": {
+    "formato": "torbyn.recibo-accion/1",
+    "numero": 2,
+    "anterior": "1bf792d6512134e378164d0f49d8884c54ae953d6f0b3bea4acd9269a7613dbb",
+    "hora": "2026-12-25T15:03:44.000Z",
+    "clave": "9df6c65b704f0d33c394edcf69b51e78a1ede378c794b4ce6ff3b148a993e312",
+    "compromisos": {
+     "publico": "3db8bfa5b15929221778f899b9107cfa9b50591b1be1ed434317d5103061f7b6",
+     "accion": "a1989190daefbeff350a8f91e22f7f3fdf4d8d25d7d8f4ebd14e2d39b8f9b3e7",
+     "contexto": "fa8d25f67a5b022f1105ce7ed49bb8932304278aecf898e0794e0a328f787b9c",
+     "decision": "80b622268561a108f7ebde6627834242971f5f160a5e8dcf296d389f888ab28c",
+     "interno": "5552c48b749aa00c6ce8ea6416980b3b9bb4029b9bd24b62db8e94f7f1a56009"
+    }
+   },
+   "firma": "y4dNXG8CuFp/zJF8Nktq+vKA91GzmZYtAoB8rSLklPJ/S1ValCVTp5GiTBWV3zjUIc3tYezlYp9iyQRJpXgn4w==",
+   "abierto": {
+    "publico": {
+     "sal": "533646cd9597ccdd3597c349d4d3a57b3f57896ff731e938a018677d054b4c86",
+     "valor": {
+      "evento": "e2",
+      "tipo": "ejecutada",
+      "paso": "ejecutada",
+      "clase": "Orden",
+      "proyecto": "online-shop",
+      "archivo": null,
+      "mas": 0,
+      "menos": 0,
+      "regla": "",
+      "modo": null,
+      "alarma": false,
+      "enlaces": {
+       "llamada": "8cd281c203cf7500622b6e0d",
+       "cola": "55b30f4192a88acc66f8baea"
+      }
+     }
+    },
+    "accion": {
+     "sal": "d4e5ddae9dfc425cf874edbc2135728c28f596a8f007855c903a997143d06738",
+     "valor": {
+      "herramienta": "Bash",
+      "resumen": "git push origin main",
+      "cwd": "C:\\projects\\online-shop",
+      "detalle": null
+     }
+    },
+    "contexto": {
+     "sal": "e7cc03dd8cedcb254f0525f52f31642c2d32d44094c47dd5877437a40856eec9",
+     "valor": {
+      "proyecto": {
+       "id": "x",
+       "raiz": "C:\\projects\\online-shop"
+      },
+      "agente": {
+       "sesion": "example",
+       "llamada": "t1"
+      }
+     }
+    },
+    "decision": {
+     "sal": "421a7332f1e9df8c5a87023a2a3cccfffdbf475c5e152dfb2bedfc704b31dbff",
+     "valor": {
+      "decision": null,
+      "aprobacion": null
+     }
+    }
+   }
+  }
+ ]
+}

@@ -6,7 +6,18 @@
   "license": "Apache-2.0",
   "author": "Torbyn",
   "type": "commonjs",
-  "os": ["win32"],
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test --test-concurrency=3" }
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=3"
+  },
+  "homepage": "https://torbyn.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Torbyn/torbyn-core.git"
+  }
 }

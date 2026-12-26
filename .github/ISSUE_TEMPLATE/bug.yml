@@ -1,0 +1,37 @@
+name: Bug or wrong decision / Fallo o decisión equivocada
+description: Something does not work, or an action was allowed, asked or blocked when it should not / Algo no funciona, o una acción se decidió mal
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A way around the protection? Do not write it here.** Use [a private report](https://github.com/Torbyn/torbyn-core/security/advisories/new).
+        **¿Una forma de saltarse la protección? No la escribas aquí.** Usa [un aviso privado](https://github.com/Torbyn/torbyn-core/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / ¿Qué pasó y qué esperabas?
+    validations: { required: true }
+  - type: textarea
+    id: action
+    attributes:
+      label: Exact action and steps / Acción exacta y pasos
+      description: Remove keys, names and paths first / Quita antes claves, nombres y rutas
+    validations: { required: true }
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part / Parte
+      options: ["Core: hook, rules, command line / Núcleo", "Verifier / Verificador", "Documents / Documentos"]
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / Versiones
+      placeholder: Windows 11, Node 22.12, Claude Code 2.1.295, commit baf8d24, observe/enforce
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before sending / Antes de enviar
+      options:
+        - label: It has no keys or personal data / No lleva claves ni datos personales
+          required: true

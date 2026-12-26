@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem / Problema de seguridad
+    url: https://github.com/Torbyn/torbyn-core/security/advisories/new
+    about: Report it in private / Avisa en privado
