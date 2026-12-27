@@ -1,27 +1,26 @@
-# Torbyn (open core)
+<p align="center"><img src="docs/img/banner-en.png" alt="Torbyn. Control what your AI agents do. Before it happens." width="860"></p>
 
-<p align="center"><img src="docs/img/banner-en.png" alt="Torbyn. Control what your AI agents do, before it happens." width="860"></p>
+# torbyn-core
 
-**English** · [Español](README.es.md)
+**English** · [Español](README.es.md) · [torbyn.com](https://torbyn.com) · [All of Torbyn](https://github.com/Torbyn)
 
-Torbyn sits between a coding agent and your computer. Before each action it decides: **allow**, **ask you**, or **block**.
-It only works on **Windows with Claude Code**. It is not isolation: it does not protect you from programs already running under your Windows
-account, or from what a program does once you approve it. Approving needs a **passphrase that cannot be recovered** if you forget it.
+**Follow Torbyn:** [Instagram](https://www.instagram.com/torbynai/) · [X](https://x.com/TorbynAi) · [YouTube](https://www.youtube.com/@TorbynAi) · [LinkedIn](https://www.linkedin.com/company/torbyn)
 
-This is the open core: the hook, the rules engine, the local log, a command line and the **receipt verifier**.
+**Control what your AI agents do. Before it happens.** Your rules allow, ask or block each action, and the app signs a receipt of each action it sees.
 
-**Just want to check a receipt?** [Go to the verifier](verifier). · [torbyn.com](https://torbyn.com) · [All of Torbyn](https://github.com/Torbyn)
+This is the open part: rules, local log, command line and receipt verifier. **The app is in private testing and cannot be downloaded.**
 
-```mermaid
-flowchart LR
-  A[Claude Code wants to act] --> T{Torbyn}
-  T -->|allowed by your rules| B[It runs]
-  T -->|not sure| C[It asks you]
-  T -->|never| D[It is blocked]
-```
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/how-en-dark.png"><img src="docs/img/how-en-light.png" alt="How it works. Your rules decide. Allow: git status runs. Ask: npm test waits for you. Block: torbyn approve never runs. Then the app signs a receipt of each action it sees." width="860"></picture></p>
+<p align="center"><sub>Examples with the default rules, in enforce mode.</sub></p>
 
-> **Early version.** Windows and [Claude Code](https://claude.com/claude-code) only. It is a guard rail, **not a sandbox**: read [the limits](#limits) before relying on it.
-> Messages and rule names are in Spanish. Every command also has an English name.
+<p align="center"><a href="#install">Install</a> · <a href="#try-it">Try it</a> · <a href="#signed-receipts">Receipts</a> · <a href="#commands">Commands</a> · <a href="#rules">Rules</a> · <a href="#limits">Limits</a></p>
+
+> [!IMPORTANT]
+> **Early version, for Windows with Claude Code only.** It is a guard rail, not a sandbox: it does not protect you from programs already running under your Windows account, or from what a program does once you approve it. Read [the limits](#limits) first.
+>
+> Approving needs a **passphrase that cannot be recovered** if you forget it. Messages and rule names are in Spanish; every command also has an English name.
+
+**Just want to check a receipt?** [Go to the verifier](verifier).
 
 ## Install
 

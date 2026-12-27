@@ -1,26 +1,26 @@
-# Torbyn (núcleo abierto)
+<p align="center"><img src="docs/img/banner-es.png" alt="Torbyn. Controla lo que hacen tus agentes de IA. Antes de que ocurra." width="860"></p>
 
-<p align="center"><img src="docs/img/banner-es.png" alt="Torbyn. Controla lo que hacen tus agentes de IA, antes de que pase." width="860"></p>
+# torbyn-core
 
-[English](README.md) · **Español**
+[English](README.md) · **Español** · [torbyn.com](https://torbyn.com) · [Todo Torbyn](https://github.com/Torbyn)
 
-Torbyn se pone entre un agente de código y tu computadora. Antes de cada acción decide: **permitir**, **preguntarte** o **bloquear**.
-Solo funciona en **Windows con Claude Code**. No es aislamiento: no te protege de los programas que ya corren con tu cuenta de Windows, ni
-de lo que haga un programa después de que lo apruebes. Para aprobar hace falta una **frase secreta que no se puede recuperar** si la olvidas.
+**Sigue a Torbyn:** [Instagram](https://www.instagram.com/torbynai/) · [X](https://x.com/TorbynAi) · [YouTube](https://www.youtube.com/@TorbynAi) · [LinkedIn](https://www.linkedin.com/company/torbyn)
 
-Este es el núcleo abierto: el hook, el motor de reglas, el registro local, una línea de órdenes y el **verificador de recibos**.
+**Controla lo que hacen tus agentes de IA. Antes de que ocurra.** Tus reglas permiten, preguntan o bloquean cada acción, y la app firma un recibo de cada acción que ve.
 
-**¿Solo quieres comprobar un recibo?** [Ve al verificador](verifier). · [torbyn.com](https://torbyn.com) · [Todo Torbyn](https://github.com/Torbyn)
+Esta es la parte abierta: reglas, registro local, línea de órdenes y verificador de recibos. **La app está en pruebas privadas y no se puede descargar.**
 
-```mermaid
-flowchart LR
-  A[Claude Code quiere actuar] --> T{Torbyn}
-  T -->|tus reglas lo permiten| B[Se ejecuta]
-  T -->|hay duda| C[Te pregunta]
-  T -->|nunca| D[Se bloquea]
-```
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/how-es-dark.png"><img src="docs/img/how-es-light.png" alt="Cómo funciona. Tus reglas deciden. Permitir: git status se ejecuta. Preguntar: npm test te espera. Bloquear: torbyn aprobar nunca se ejecuta. Después, la app firma un recibo de cada acción que ve." width="860"></picture></p>
+<p align="center"><sub>Ejemplos con las reglas iniciales, en modo controlar.</sub></p>
 
-> **Versión temprana.** Solo Windows y [Claude Code](https://claude.com/claude-code). Es una barandilla, **no un aislamiento**: lee [los límites](#límites) antes de fiarte.
+<p align="center"><a href="#instalar">Instalar</a> · <a href="#pruébalo">Pruébalo</a> · <a href="#recibos-firmados">Recibos</a> · <a href="#órdenes">Órdenes</a> · <a href="#reglas">Reglas</a> · <a href="#límites">Límites</a></p>
+
+> [!IMPORTANT]
+> **Versión temprana, solo para Windows con Claude Code.** Es una barandilla, no un aislamiento: no te protege de los programas que ya corren con tu cuenta de Windows, ni de lo que haga un programa después de que lo apruebes. Lee antes [los límites](#límites).
+>
+> Para aprobar hace falta una **frase secreta que no se puede recuperar** si la olvidas.
+
+**¿Solo quieres comprobar un recibo?** [Ve al verificador](verifier/README.es.md).
 
 ## Instalar
 
@@ -59,12 +59,12 @@ cambió un archivo que la orden nombra, te vuelve a preguntar.
 
 ## Recibos firmados
 
-La app de escritorio de Torbyn (no es abierta y está en pruebas privadas) firma un recibo de las acciones que ve. **En este repositorio está lo necesario para comprobar uno**, sin la app y sin nuestros servidores: [el verificador](verifier).
+La app de escritorio de Torbyn (no es abierta y está en pruebas privadas) firma un recibo de las acciones que ve. **En este repositorio está lo necesario para comprobar uno**, sin la app y sin nuestros servidores: [el verificador](verifier/README.es.md).
 
 <p align="center"><img src="docs/img/receipt-es.png" alt="Un recibo exportado por Torbyn, con el guardia encima porque su firma se comprobó" width="420"></p>
 
 1. Alguien te da un recibo: un archivo JSON, o un PDF con el recibo adjunto.
-2. Abres [verificar.html](verifier/README.md) y eliges el archivo.
+2. Abres [verificar.html](verifier/README.es.md) y eliges el archivo.
 3. Escribes la clave de esa persona, que conseguiste **por otro lado**.
 4. Te dice *válido*, *alterado* o *clave desconocida*.
 
