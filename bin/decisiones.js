@@ -66,6 +66,7 @@ function ficha({ nombre, s }) {
     `Código:     ${corto(s.id)}`,
     `Proyecto:   ${visible(nombre)}`,
     `Carpeta:    ${visible(s.cwd)}`,
+    ...(s.subagente ? [`Subagente:  ${visible(s.subagente)}`] : []),
     `Pide usar:  ${visible(s.herramienta)}`,
     ...recortado.replace(/\r\n/g, '\n').split('\n').map((l) => `  | ${visible(l)}`),
   ];
@@ -85,7 +86,7 @@ function aprobar(dir, sid, firmante) {
     const { proyecto, intacto } = c.leerProyecto(dir);
     if (!intacto) throw c.fallo('alterado', 'proyecto.json cambió fuera de Torbyn. Vuelve a instalar antes de aprobar nada.');
     const h = nucleo.huella(
-      { tool_name: s.herramienta, tool_input: s.entrada, cwd: s.cwd, session_id: s.sesion },
+      { tool_name: s.herramienta, tool_input: s.entrada, cwd: s.cwd, session_id: s.sesion, agent_id: s.subagente },
       { raiz: proyecto.raiz, proyectoId: proyecto.id, usuario: proyecto.usuario },
     );
     if (h.id !== s.id) {

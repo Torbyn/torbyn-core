@@ -172,7 +172,8 @@ function huella(ev, { raiz, proyectoId, usuario, entorno = process.env }) {
   const { archivos, incompleta } = orden
     ? cubrir(orden, dialectoDe(herramienta), cwd, { raiz, usuario, entorno })
     : { archivos: [], incompleta: sinMirar };
-  return { id: sha256(canonico({ base, archivos })), base, archivos, incompleta: incompleta && visible(incompleta) };
+  // El subagente va solo en id: la aprobación es de quien la pidió; el rechazo (por base) vale para toda la sesión.
+  return { id: sha256(canonico({ base, archivos, subagente: ev.agent_id ?? null })), base, archivos, incompleta: incompleta && visible(incompleta) };
 }
 
 // Rutas añadidas, quitadas o con contenido distinto.

@@ -54,8 +54,8 @@ torbyn pending            # what is waiting
 torbyn approve 1a2b3c4d   # shows the full action, then asks for your passphrase
 ```
 
-Then tell the agent to repeat it. The approval works **once**, for that exact action, in that session, for 30 minutes. If a file the
-command names has changed, you are asked again.
+Then tell the agent to repeat it. The approval works **once**, for that exact action, in that session and for the agent or subagent that
+asked, for 30 minutes. If a file the command names has changed, you are asked again.
 
 ## Signed receipts
 

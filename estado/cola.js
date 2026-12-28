@@ -181,8 +181,8 @@ function abrir(dir, { ahora = Date.now, sellador = null, firmar = null } = {}) {
     return { aprobacion: v.res.aprobacion };
   }
 
-  const aprobadaPorBase = (base) => todas()
-    .find((v) => v.estado === 'aprobada' && v.solicitud.base === base)?.solicitud ?? null;
+  const aprobadaPorBase = (base, subagente = null) => todas()
+    .find((v) => v.estado === 'aprobada' && v.solicitud.base === base && (v.solicitud.subagente ?? null) === subagente)?.solicitud ?? null;
 
   const rechazada = (base, sesion) => fs.existsSync(marcaRechazo(base, sesion));
 

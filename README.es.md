@@ -54,8 +54,8 @@ torbyn pendientes         # lo que espera
 torbyn aprobar 1a2b3c4d   # enseña la acción entera y pide tu frase
 ```
 
-Después dile al agente que la repita. La aprobación vale **una vez**, para esa misma acción, en esa sesión y durante 30 minutos. Si
-cambió un archivo que la orden nombra, te vuelve a preguntar.
+Después dile al agente que la repita. La aprobación vale **una vez**, para esa misma acción, en esa sesión, para el agente o subagente
+que la pidió y durante 30 minutos. Si cambió un archivo que la orden nombra, te vuelve a preguntar.
 
 ## Recibos firmados
 

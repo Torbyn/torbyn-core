@@ -332,7 +332,7 @@ async function main(dirPedido, texto, tamano) {
     motivo: r.motivo, modo: reglas.modo, reglasHuella: proyecto.reglasHuella, archivos: h.archivos,
     incompleta: h.incompleta, cambios: [], detalle,
   };
-  const aprobada = pendientes.aprobadaPorBase(h.base);
+  const aprobada = pendientes.aprobadaPorBase(h.base, solicitud.subagente);
   let resultado;
   if (aprobada && aprobada.id !== h.id) {
     solicitud.cambios = require('../nucleo/huella').cambios(aprobada.archivos, h.archivos);

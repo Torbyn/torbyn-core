@@ -20,6 +20,14 @@ test('forma del resultado', () => {
   assert.strictEqual(o('cat no-existe').incompleta, null);
 });
 
+test('el subagente cambia id, no base', () => {
+  const principal = o('npm test');
+  const a = o('npm test', { agent_id: 'sub-a' });
+  assert.strictEqual(o('npm test', { agent_id: 'sub-a' }).id, a.id);
+  assert.strictEqual(new Set([principal.id, a.id, o('npm test', { agent_id: 'sub-b' }).id]).size, 3);
+  assert.strictEqual(a.base, principal.base);
+});
+
 test('editar lo que la orden ejecuta cambia id, no base, y cambios lo nombra', () => {
   P.escribir('zona/t1.js', '1');
   P.escribir('zona/app/index.js', '1');
