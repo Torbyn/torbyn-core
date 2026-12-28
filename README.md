@@ -79,7 +79,7 @@ The command line in this repository does **not** sign receipts. Its log is not a
 | Hook, rules engine, local log, command line | Desktop app |
 | Receipt format, two verifiers and their test cases | Company server and panel |
 
-The Torbyn name and character are not covered by the license of the code.
+The code is licensed under Apache 2.0. That license gives no permission to use the Torbyn name, logo, character or images, except to say where the code comes from and to keep the [NOTICE](NOTICE). To ask for permission: hello@torbyn.com. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Commands
 
