@@ -79,7 +79,7 @@ La línea de órdenes de este repositorio **no** firma recibos. Su registro no l
 | Hook, motor de reglas, registro local y línea de órdenes | App de escritorio |
 | Formato del recibo, dos verificadores y sus casos de prueba | Servidor y panel de empresa |
 
-La licencia del código no cubre el nombre ni el personaje de Torbyn.
+El código tiene licencia Apache 2.0. Esa licencia no da permiso para usar el nombre Torbyn, el logo, el muñeco ni las imágenes, salvo para decir de dónde viene el código y conservar el aviso de [NOTICE](NOTICE). Para pedir permiso: hello@torbyn.com. Está en [TRADEMARKS.md](TRADEMARKS.md#nombre-logo-e-imágenes).
 
 ## Órdenes
 
