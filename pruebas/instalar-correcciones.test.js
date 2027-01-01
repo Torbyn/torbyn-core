@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const c = require('../instalar/comun');
-const { instalar, desinstalar, cambiarModo, aceptarReglas } = require('../instalar/instalar');
+const { instalar, desinstalar, aceptarReglas } = require('../instalar/instalar');
 const { revisar } = require('../instalar/revisar');
 const { principal } = require('../bin/torbyn');
 const util = require('./util');
@@ -129,7 +129,7 @@ test('8: varias órdenes a la vez no se pisan', async () => {
   const datos = util.carpetaTemporal();
   const ps = [1, 2, 3, 4].map(() => preparar({ datos }));
   const modulo = JSON.stringify(path.join(util.REPO, 'instalar', 'instalar.js'));
-  const fuente = `const [, raiz, o] = process.argv; const i = require(${modulo}); const { firmante } = require(${JSON.stringify(path.join(__dirname, 'util.js'))}); const { dir } = i.instalar(raiz, { ...JSON.parse(o), firmante }); i.cambiarModo(dir, 'controlar', firmante);`;
+  const fuente = `const [, raiz, o] = process.argv; const i = require(${modulo}); const { firmante } = require(${JSON.stringify(path.join(__dirname, 'util.js'))}); i.instalar(raiz, { ...JSON.parse(o), firmante });`;
   const codigos = await Promise.all(ps.map((p) => new Promise((r) => {
     let error = '';
     const h = spawn(process.execPath, ['-e', fuente, p.raiz, JSON.stringify(p.opciones)]);
@@ -144,7 +144,7 @@ test('8: varias órdenes a la vez no se pisan', async () => {
 test('8: el candado de un proceso muerto no bloquea para siempre', () => {
   const p = instalado();
   fs.writeFileSync(path.join(p.datos, 'candado'), JSON.stringify({ pid: 999999, hora: Date.now() }));
-  cambiarModo(p.dir, 'controlar', util.firmante);
+  aceptarReglas(p.dir, util.firmante, leerJson(path.join(p.dir, 'proyecto.json')).reglasHuella);
   assert.ok(!fs.existsSync(path.join(p.datos, 'candado')));
 });
 
@@ -164,7 +164,6 @@ test('10: la barra final que deja el tabulador de PowerShell', async () => {
   const p = preparar();
   const correr = (...argv) => principal(argv, { ...p.opciones, escribir: () => {} });
   assert.strictEqual(await correr('instalar', `${p.raiz}"`), 0);
-  assert.strictEqual(await correr('modo', `${p.raiz}" controlar`), 0);
   assert.strictEqual(await correr('reglas', `${p.raiz}" aceptar`), 0);
   assert.strictEqual(await correr('desinstalar', `${p.raiz}"`), 0);
 });

@@ -1,10 +1,11 @@
 'use strict';
 // Carga y valida reglas.json. Cualquier duda lanza: quien llama bloquea.
 const fs = require('node:fs');
+const { isDeepStrictEqual } = require('node:util');
 const { sha256 } = require('../estado/texto');
 
-const ARRIBA = ['version', 'modo', 'porDefecto', 'secretos', 'reglas'];
-const DE_REGLA = ['id', 'decision', 'tambienObservando', 'operacion', 'rutas', 'programas', 'regex', 'comandos', 'herramientas'];
+const ARRIBA = ['version', 'porDefecto', 'secretos', 'reglas'];
+const DE_REGLA = ['id', 'decision', 'operacion', 'rutas', 'programas', 'regex', 'comandos', 'herramientas'];
 const DE_COMANDO = ['programa', 'argumentos', 'sub', 'opciones'];
 
 const exigir = (bien, que) => { if (!bien) throw new Error(`reglas: ${que}`); };
@@ -20,7 +21,6 @@ function validar(r) {
   claves(r, ARRIBA, 'las reglas');
   for (const k of ARRIBA) exigir(Object.hasOwn(r, k), `falta "${k}"`);
   exigir(r.version === 1, 'version debe ser 1');
-  exigir(['observar', 'controlar'].includes(r.modo), 'modo debe ser observar o controlar');
   exigir(['pedir', 'bloquear'].includes(r.porDefecto), 'porDefecto debe ser pedir o bloquear');
   exigir(sonTextos(r.secretos), 'secretos debe ser una lista de globs');
   exigir(Array.isArray(r.reglas), 'reglas debe ser una lista');
@@ -30,7 +30,6 @@ function validar(r) {
     exigir(typeof g.id === 'string' && g.id !== '', 'regla sin id');
     const d = `la regla ${g.id}`;
     exigir(['permitir', 'pedir', 'bloquear'].includes(g.decision), `decision no válida en ${d}`);
-    exigir(g.tambienObservando === undefined || typeof g.tambienObservando === 'boolean', `tambienObservando en ${d}`);
     exigir(g.operacion === undefined || ['leer', 'escribir'].includes(g.operacion), `operacion no válida en ${d}`);
     exigir(g.rutas === undefined || g.rutas === 'secretos' || sonTextos(g.rutas), `rutas no válidas en ${d}`);
     for (const k of ['programas', 'regex', 'herramientas']) {
@@ -54,11 +53,36 @@ function validar(r) {
   }
 }
 
+// Claves de versiones anteriores. Un archivo que aún las lleve sigue valiendo, pero ya no significan nada: Torbyn siempre protege.
+function sinAntiguas(r) {
+  if (!esObjeto(r)) return r;
+  const { modo, ...resto } = r;
+  if (Array.isArray(r.reglas)) {
+    resto.reglas = r.reglas.map((g) => {
+      if (!esObjeto(g)) return g;
+      const { tambienObservando, ...regla } = g;
+      return regla;
+    });
+  }
+  return resto;
+}
+
+const entender = (bytes) => JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
+
+// El archivo sin esas claves y con el resto tal como lo escribió la persona. Si no sale limpio, se devuelve igual: no estorban.
+function limpiar(bytes) {
+  const texto = bytes.toString('utf8').replace(/"modo"\s*:\s*"[^"\\]*"\s*,\s*/, '').replace(/,\s*"tambienObservando"\s*:\s*(?:true|false)/g, '');
+  try {
+    if (isDeepStrictEqual(entender(Buffer.from(texto)), sinAntiguas(entender(bytes)))) return Buffer.from(texto);
+  } catch { /* se queda como está */ }
+  return bytes;
+}
+
 function cargarReglas(rutaJson) {
   const bytes = fs.readFileSync(rutaJson);
-  const r = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
+  const r = sinAntiguas(entender(bytes));
   validar(r);
   return { ...r, huella: sha256(bytes) };
 }
 
-module.exports = { cargarReglas, validar };
+module.exports = { cargarReglas, validar, limpiar };

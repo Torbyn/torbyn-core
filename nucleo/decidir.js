@@ -40,10 +40,11 @@ const TIPOS = {
 
 const corto = (s) => visible(s).slice(0, 160);
 const rutasDe = (regla, reglas) => (regla.rutas === 'secretos' ? reglas.secretos : regla.rutas);
+// deTorbyn: toca al propio Torbyn. El hook avisa de ello a la persona.
 const hallazgo = (regla, motivo) => ({
-  decision: regla.decision, regla: regla.id, motivo, tambienObservando: regla.tambienObservando === true,
+  decision: regla.decision, regla: regla.id, motivo, deTorbyn: ['torbyn-propio', 'torbyn-llave'].includes(regla.id),
 });
-const fijo = (nombre, motivo) => ({ decision: 'pedir', regla: `fijo:${nombre}`, motivo, tambienObservando: false });
+const fijo = (nombre, motivo) => ({ decision: 'pedir', regla: `fijo:${nombre}`, motivo, deTorbyn: false });
 
 // ¿Está dentro de un entorno virtual de Python, se llame como se llame?
 function enEntornoVirtual(abs, raiz) {
@@ -416,12 +417,12 @@ function decidir(ev, { raiz, datos, usuario, reglas, entorno = process.env }) {
   const todos = [...mirado.deRegla, ...mirado.vistos];
   if (!mirado.deRegla.length) {
     todos.push({
-      decision: reglas.porDefecto, regla: 'por-defecto', tambienObservando: false,
+      decision: reglas.porDefecto, regla: 'por-defecto', deTorbyn: false,
       motivo: `no hay regla que permita ${corto(herramienta)} así`,
     });
   }
   const gana = todos.reduce((a, b) => (PESO[b.decision] > PESO[a.decision] ? b : a));
-  return { ...gana, tambienObservando: todos.some((h) => h.tambienObservando) };
+  return { ...gana, deTorbyn: todos.some((h) => h.deTorbyn) };
 }
 
 module.exports = { decidir };

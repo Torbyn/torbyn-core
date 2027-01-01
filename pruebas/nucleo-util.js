@@ -5,7 +5,7 @@ const path = require('node:path');
 const util = require('./util');
 const nucleo = require('../nucleo');
 
-// Proyecto temporal con las reglas por defecto en modo controlar.
+// Proyecto temporal con las reglas por defecto.
 function montar(opciones) {
   const p = util.proyecto(opciones);
   const reglas = nucleo.cargarReglas(path.join(p.dir, 'reglas.json'));

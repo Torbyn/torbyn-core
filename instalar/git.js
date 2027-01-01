@@ -49,8 +49,8 @@ function quitarBloque({ exclude, bloque }) {
 function enOtraRama(repo) {
   try {
     if (!repo.git(['rev-list', '--all', '-1', '--', LOCAL])[1]) return null;
-    return `alguna rama o commit de este repositorio trae ${LOCAL}: al cambiar a ella, git lo pisa sin avisar y Torbyn deja de controlar. Vuelve a instalar después, o quítalo de esa rama.`;
-  } catch { return `no se ha podido mirar si otra rama trae ${LOCAL}: si la hay, al cambiar a ella Torbyn deja de controlar.`; }
+    return `alguna rama o commit de este repositorio trae ${LOCAL}: al cambiar a ella, git lo pisa sin avisar y Torbyn deja de proteger. Vuelve a instalar después, o quítalo de esa rama.`;
+  } catch { return `no se ha podido mirar si otra rama trae ${LOCAL}: si la hay, al cambiar a ella Torbyn deja de proteger.`; }
 }
 
 // Problema si git, hoy, no ignora los ajustes; null si los ignora, no hay repositorio o no se puede saber.

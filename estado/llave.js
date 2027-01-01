@@ -2,7 +2,7 @@
 // La llave de la persona. <datos>/llave.json guarda la clave pública Ed25519 y la privada cifrada con su frase
 // secreta (scrypt + AES-256-GCM). Con la pública, el hook comprueba dos cosas:
 //   - que cada aprobación la firmó quien sabe la frase;
-//   - que proyecto.json (y con él, el modo y las reglas) es el que esa persona dio por bueno.
+//   - que proyecto.json (y con él, las reglas) es el que esa persona dio por bueno.
 // No es una barrera del sistema: un programa con la misma cuenta de Windows puede cambiar este archivo o el propio hook.
 const crypto = require('node:crypto');
 const fs = require('node:fs');

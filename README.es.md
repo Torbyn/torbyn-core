@@ -11,9 +11,9 @@
 Esta es la parte abierta: reglas, registro local, línea de órdenes y verificador de recibos. **La app está en pruebas privadas y no se puede descargar.**
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/how-es-dark.png"><img src="docs/img/how-es-light.png" alt="Cómo funciona. Tus reglas deciden. Permitir: git status se ejecuta. Preguntar: npm test te espera. Bloquear: torbyn aprobar nunca se ejecuta. Después, la app firma un recibo de cada acción que ve." width="860"></picture></p>
-<p align="center"><sub>Ejemplos con las reglas iniciales, en modo controlar.</sub></p>
+<p align="center"><sub>Ejemplos con las reglas iniciales.</sub></p>
 
-<p align="center"><a href="#instalar">Instalar</a> · <a href="#pruébalo">Pruébalo</a> · <a href="#recibos-firmados">Recibos</a> · <a href="#órdenes">Órdenes</a> · <a href="#reglas">Reglas</a> · <a href="#límites">Límites</a></p>
+<p align="center"><a href="#instalar">Instalar</a> · <a href="#pruébalo">Pruébalo</a> · <a href="#recibos-firmados">Recibos</a> · <a href="#órdenes">Órdenes</a> · <a href="#reglas">Reglas</a> · <a href="#límites">Límites</a> · <a href="#desinstalar">Desinstalar</a></p>
 
 > [!IMPORTANT]
 > **Versión temprana, solo para Windows con Claude Code.** Es una barandilla, no un aislamiento: no te protege de los programas que ya corren con tu cuenta de Windows, ni de lo que haga un programa después de que lo apruebes. Lee antes [los límites](#límites).
@@ -42,19 +42,21 @@ Necesitas Windows, Node.js 20 o posterior y Claude Code 2.1.295 o posterior. No 
    ```
 4. Cierra y vuelve a abrir las sesiones de Claude Code de ese proyecto.
 
-Empieza **observando**: anota lo que habría hecho y deja pasar casi todo.
-Cuando quieras que pregunte de verdad: `torbyn modo C:\ruta\al\proyecto controlar`.
+**Protege desde ese momento**: lo que tus reglas no permiten espera tu respuesta.
+
+**¿Actualizas?** Baja otra vez el código y repite el paso 2. Tus reglas se conservan, y todos los proyectos que tenías instalados quedan protegidos desde entonces.
 
 ## Pruébalo
 
-En modo controlar, pide a Claude Code que ejecute `npm test`. Se detiene y ves un código, por ejemplo `1a2b3c4d`. En tu terminal:
+Pide a Claude Code que ejecute `npm test`. Se detiene y ves un código, por ejemplo `1a2b3c4d`. En tu terminal:
 
 ```powershell
 torbyn pendientes         # lo que espera
 torbyn aprobar 1a2b3c4d   # enseña la acción entera y pide tu frase
+torbyn negar 1a2b3c4d     # o la rechaza; sin frase
 ```
 
-Después dile al agente que la repita. La aprobación vale **una vez**, para esa misma acción, en esa sesión, para el agente o subagente
+Si la apruebas, dile al agente que la repita. La aprobación vale **una vez**, para esa misma acción, en esa sesión, para el agente o subagente
 que la pidió y durante 30 minutos. Si cambió un archivo que la orden nombra, te vuelve a preguntar.
 
 ## Recibos firmados
@@ -85,8 +87,7 @@ La licencia del código no cubre el nombre ni el personaje de Torbyn.
 
 | Orden | En inglés | Qué hace | Frase |
 |---|---|---|---|
-| `instalar <carpeta>` | `install` | Pone los hooks en un proyecto | sí |
-| `modo <carpeta> controlar\|observar` | `mode … enforce\|observe` | Cambia el modo | sí |
+| `instalar <carpeta>` | `install` | Protege un proyecto desde entonces | sí |
 | `pendientes` | `pending` | Lista lo que espera | no |
 | `aprobar <código>` | `approve` | Deja pasar esa acción una vez | sí |
 | `negar <código>` | `deny` | La rechaza para esa sesión | no |
@@ -100,7 +101,7 @@ La licencia del código no cubre el nombre ni el personaje de Torbyn.
 Cada proyecto tiene su `reglas.json` en `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `instalar` te dice la ruta.
 Edítalo tú y ejecuta `torbyn reglas <carpeta> aceptar`. Hasta entonces se niega todo.
 
-De fábrica, en modo controlar:
+De fábrica:
 
 - **Permite:** leer y editar archivos del proyecto, y una lista corta de órdenes de lectura (`ls`, `git status`…).
 - **Pregunta:** todo lo demás, incluidas pruebas, compilaciones, instalaciones, borrados, `git push`, los `.env` y los archivos que se ejecutan más tarde (`package.json`, ganchos de git…).
@@ -110,9 +111,9 @@ Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tard
 
 ## Por qué el agente no puede aprobarse a sí mismo
 
-- Las aprobaciones, el modo y las reglas van **firmados** con una llave cifrada con tu frase. El hook comprueba la firma. Editar los archivos o recalcular sus huellas no basta.
+- Las aprobaciones y las reglas van **firmados** con una llave cifrada con tu frase. El hook comprueba la firma. Editar los archivos o recalcular sus huellas no basta.
 - La frase solo se lee de una terminal interactiva. Nunca de un argumento, una tubería ni una variable de entorno.
-- Los intentos del agente de ejecutar `torbyn` o escribir en sus archivos se bloquean **en los dos modos**, también muchas formas indirectas (guiones, variables, alias, órdenes codificadas).
+- Los intentos del agente de ejecutar `torbyn` o escribir en sus archivos se bloquean, también muchas formas indirectas (guiones, variables, alias, órdenes codificadas).
 
 `pruebas/autoproteccion.test.js` prueba esos caminos y también demuestra los que **sí** funcionan.
 
@@ -120,20 +121,33 @@ Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tard
 
 - **No es aislamiento.** Cualquier programa con tu cuenta de Windows puede quitar los hooks, cambiar la llave o leer lo que tecleas. Si apruebas un guion, ese guion puede hacer todo eso sin volver a preguntar. Para aislar de verdad, usa una máquina virtual u otra cuenta.
 - **Juzga lo que se pide, no lo que pasa después.** No ve lo que hace un programa cuando ya está en marcha.
-- **Una llamada escondida puede escapar.** Las órdenes se leen como texto. Algunos lanzadores (de pruebas, de tareas, `tmux`, `find -exec bash`…) pueden esconder lo que ejecutan. En modo controlar esas órdenes preguntan antes; observando, pasan.
+- **Una llamada escondida puede escapar.** Las órdenes se leen como texto. Algunos lanzadores (de pruebas, de tareas, `tmux`, `find -exec bash`…) pueden esconder lo que ejecutan. Esas órdenes preguntan antes; si apruebas una, lo que esconde también se ejecuta.
 - **Solo cubre las sesiones del proyecto instalado** que carguen sus hooks. No cubre otras carpetas, otros agentes ni sesiones con los hooks desactivados.
 - **El registro no es una prueba.** Son archivos locales sin firmar que tú o cualquier programa tuyo puede cambiar. Crece hasta que lo borres y puede contener trozos de órdenes.
-- **Observar no protege tu trabajo.** Solo se bloquean los archivos de Torbyn y los ajustes de Claude Code.
 
 La lista completa está en [SECURITY.es.md](SECURITY.es.md).
 
+## Desinstalar
+
+En tu terminal, para cada proyecto:
+
+```powershell
+torbyn desinstalar C:\ruta\al\proyecto
+```
+
+Pide tu frase, deja los ajustes de Claude Code como estaban y conserva el registro. Después cierra y vuelve a abrir las sesiones de Claude Code de ese proyecto.
+
+Para no dejar nada, cuando no quede ningún proyecto: borra `%LOCALAPPDATA%\TorbynCore` (borra también los registros y tus reglas) y quita `TorbynCore\bin\bin` de tu `Path`.
+
 ## Si olvidas la frase
 
-No hay forma de cambiarla. En el Explorador o en tu terminal:
+No hay forma de cambiarla, pero puedes quitar Torbyn sin ella. En el Explorador o en tu terminal:
 
-1. En cada proyecto, abre `.claude\settings.local.json` y quita los hooks que apuntan a `TorbynCore\proyectos\…\hook.cmd`. Mientras sigan ahí, lo bloquean todo.
-2. Borra `%LOCALAPPDATA%\TorbynCore`. Borra también los registros y tus reglas: cópialos antes si los quieres.
-3. Vuelve a instalar.
+1. Borra `%LOCALAPPDATA%\TorbynCore\llave.json`. Desde ahí se bloquea todo hasta que termines.
+2. Ejecuta `torbyn desinstalar C:\ruta\al\proyecto` en cada proyecto. Sin ese archivo no pide la frase.
+3. Vuelve a instalar y elige una nueva. Tus reglas se conservan: revísalas.
+
+Si eso falla, abre `.claude\settings.local.json` en el proyecto y quita los hooks que apuntan a `TorbynCore\proyectos\…\hook.cmd`.
 
 Desinstala antes de mover, renombrar o copiar un proyecto: los hooks viajan con la carpeta.
 

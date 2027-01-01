@@ -257,24 +257,16 @@ test('un package.json con "type":"module" por encima de los datos no para el hoo
 
 // ---- N5, en el hook ----
 
-test('observando, un Write de más de 2 MB pasa anotado si no toca a Torbyn', () => {
-  const p = util.proyecto({ modo: 'observar' });
+test('lo de más de 2 MB se niega y queda anotado, también un Write', () => {
+  const p = util.proyecto();
   const content = 'x'.repeat(2.1 * 1024 * 1024);
-  const pedir = (tool, input) => util.correrHook(p.dir, util.evento(tool, input, { cwd: p.raiz }));
-  const r = pedir('Write', { file_path: path.join(p.raiz, 'a.txt'), content });
-  assert.deepStrictEqual([r.codigo, r.stdout], [0, ''], r.stderr);
-  const [e] = registro.leer(p.dir);
-  assert.ok(['solo_registrada', 'sin_objecion'].includes(e.decision.aplicada), e.decision.aplicada);
-  assert.match(e.decision.motivo, /más de 2 MB/);
-  assert.strictEqual(e.accion.huella, null);
-  assert.ok(JSON.stringify(e).length < 2000);
-  for (const f of [path.join(p.raiz, '.claude', 'settings.json'), path.join(p.dir, 'reglas.json')]) {
-    const n = pedir('Write', { file_path: f, content });
-    assert.ok(n.decision === 'deny' || n.codigo === 2, f);
-    assert.strictEqual(registro.leer(p.dir)[0].decision.aplicada, 'bloqueada');
-  }
-  for (const [tool, input] of [['Bash', { command: `echo ${content}` }], ['Write', { file_path: content, content: '' }], ['Write', { file_path: path.join(p.raiz, 'a.txt'), content: 1, otro: content }]]) {
-    assert.strictEqual(pedir(tool, input).codigo, 2, tool);
+  for (const [tool, input] of [['Write', { file_path: path.join(p.raiz, 'a.txt'), content }], ['Bash', { command: `echo ${content}` }]]) {
+    const r = util.correrHook(p.dir, util.evento(tool, input, { cwd: p.raiz }));
+    assert.strictEqual(r.codigo, 2, tool);
+    assert.match(r.stderr, /Divídela en partes/);
+    const [e] = registro.leer(p.dir);
+    assert.strictEqual(e.decision.aplicada, 'bloqueada');
+    assert.ok(JSON.stringify(e).length < 2000);
   }
 });
 

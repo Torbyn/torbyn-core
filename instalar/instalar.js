@@ -6,6 +6,7 @@ const path = require('node:path');
 const c = require('./comun');
 const { sha256, canonico, huellaAjustes } = require('../estado/texto');
 const { cargarReglas } = require('../nucleo');
+const { limpiar } = require('../nucleo/reglas');
 const { dentro } = require('../nucleo/rutas');
 const { generarCmd, rutaValida } = require('../hook/envoltorio');
 const { ignorar, dejarDeIgnorar } = require('./git');
@@ -232,11 +233,16 @@ function intentar({ raiz, usuario, datos, f, node, firmante, claude = null }) {
   try {
     for (const s of ['cola', 'resoluciones', 'rechazadas', 'usadas', 'eventos', 'copias']) fs.mkdirSync(path.join(dir, s), { recursive: true });
     if (!fs.existsSync(fReglas)) c.escribir(fReglas, fs.readFileSync(path.join(CODIGO, 'nucleo', 'defecto.json')));
-    const reglas = cargarReglas(fReglas);
+    cargarReglas(fReglas); // lanza si no valen
     const cmd = generarCmd(dir, node);
     c.escribir(hookCmd, cmd);
     const huellasBin = copiarBin(datos);
     actualizarHuellas(datos, huellasBin, firmante);
+    // Justo antes de firmar: entre una cosa y otra el hook lo niega todo.
+    const deAntes = c.leerBytes(fReglas);
+    const limpias = limpiar(deAntes);
+    if (!limpias.equals(deAntes)) c.escribir(fReglas, limpias);
+    const reglas = cargarReglas(fReglas);
     c.guardarProyecto(dir, {
       id, raiz, nombre: path.basename(raiz), usuario, instalado: new Date().toISOString(),
       node, cmd: c.CMD, claude,
@@ -364,26 +370,8 @@ function quitarDe(raiz, datos) {
 
 // ---- Reglas ----
 
-const cambiarModo = (dir, modo, firmante) => c.conCandado(c.datosDe(dir), () => ponerModo(dir, modo, firmante));
 // vista: huella de las reglas que se enseñaron a la persona; si ya son otras, no se aceptan.
 const aceptarReglas = (dir, firmante, vista) => c.conCandado(c.datosDe(dir), () => darPorBuenas(dir, firmante, vista));
-
-function ponerModo(dir, modo, firmante) {
-  if (!['controlar', 'observar'].includes(modo)) throw c.fallo('modo', 'El modo es controlar u observar.');
-  const { proyecto, intacto } = c.leerProyecto(dir);
-  const f = path.join(dir, 'reglas.json');
-  const bytes = c.leerBytes(f);
-  exigirIntacto(intacto);
-  if (!bytes || sha256(bytes) !== proyecto.reglasHuella) {
-    throw c.fallo('alterado', `Las reglas cambiaron fuera de Torbyn. Revisa ${f} y ejecuta primero: torbyn reglas <carpeta> aceptar`);
-  }
-  cargarReglas(f);
-  // Se cambia solo esa palabra, para no reescribir el formato de quien edita el archivo a mano.
-  const texto = bytes.toString('utf8').replace(/("modo"\s*:\s*)"(?:observar|controlar)"/, `$1"${modo}"`);
-  if (JSON.parse(texto.replace(/^\uFEFF/, '')).modo !== modo) throw c.fallo('modo', `No he podido cambiar "modo" en ${f}. Edítalo a mano y acepta las reglas.`);
-  c.escribir(f, texto);
-  darPorBuenas(dir, firmante, sha256(texto));
-}
 
 // Aquí solo se aceptan reglas. Un proyecto.json cambiado puede esconder cualquier cosa: se rehace instalando.
 function exigirIntacto(intacto) {
@@ -399,4 +387,4 @@ function darPorBuenas(dir, firmante, vista) {
   c.guardarProyecto(dir, { ...proyecto, reglasHuella: huella, huellas: { ...proyecto.huellas, [f]: huella } }, firmante);
 }
 
-module.exports = { instalar, desinstalar, cambiarModo, aceptarReglas, rutasAjustes, idsDeHooks, DENEGAR };
+module.exports = { instalar, desinstalar, aceptarReglas, rutasAjustes, idsDeHooks, DENEGAR };

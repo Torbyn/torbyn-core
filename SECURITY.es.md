@@ -6,11 +6,11 @@
 
 No abras un aviso público si encuentras una forma de saltarte la protección. [Avisa en privado](https://github.com/Torbyn/torbyn-core/security/advisories/new). Si no puedes usar GitHub, escribe a hello@torbyn.com con el asunto «Seguridad».
 
-Incluye la acción exacta, el modo, el commit de Torbyn y las versiones de Claude Code y Node.js. Quita antes cualquier secreto. Solo se corrige la última versión.
+Incluye la acción exacta, el commit de Torbyn y las versiones de Claude Code y Node.js. Quita antes cualquier secreto. Solo se corrige la última versión.
 
 ## De qué protege
 
-De un agente de código que usa las herramientas de Claude Code y que, por error o por un texto que leyó, intenta algo que no querías. También si intenta aprobarse sus acciones, cambiar las reglas o el modo, o desinstalar Torbyn.
+De un agente de código que usa las herramientas de Claude Code y que, por error o por un texto que leyó, intenta algo que no querías. También si intenta aprobarse sus acciones, cambiar las reglas o desinstalar Torbyn.
 
 **No** protege de programas maliciosos ni de ningún programa que ya corra con tu cuenta de Windows.
 
@@ -18,11 +18,11 @@ De un agente de código que usa las herramientas de Claude Code y que, por error
 
 | Camino | Qué lo para |
 |---|---|
-| El agente ejecuta `torbyn aprobar`, `modo`, `reglas` o `desinstalar` | El hook lo bloquea en los dos modos; la orden pide además tu frase |
+| El agente ejecuta `torbyn aprobar`, `reglas` o `desinstalar` | El hook lo bloquea; la orden pide además tu frase |
 | Lo mismo con un guion, alias, variable u orden codificada | El hook bloquea las formas que reconoce; la frase cubre el resto |
-| El agente escribe en los archivos de Torbyn o en los ajustes de Claude Code | El hook lo bloquea en los dos modos |
+| El agente escribe en los archivos de Torbyn o en los ajustes de Claude Code | El hook lo bloquea |
 | Aprobación falsificada, copiada o alargada | La firma Ed25519 no encaja |
-| Reglas o modo editados, aunque se recalculen las huellas | El archivo del proyecto va firmado; se niega todo |
+| Reglas editadas, aunque se recalculen las huellas | El archivo del proyecto va firmado; se niega todo |
 | Llave borrada o estropeada | Se niega todo |
 | El hook falla, tarda demasiado o no entiende lo que recibe | Sale con 2, que Claude Code trata como bloqueo |
 
@@ -34,7 +34,7 @@ La llave privada está en `llave.json`, cifrada con AES-256-GCM. La clave de cif
 
 - quitar los hooks de `.claude\settings.local.json` o editar el hook instalado;
 - cambiar la llave por la suya y firmar lo que quiera. `torbyn estado` enseña entonces otra huella y tu frase deja de servir;
-- devolver una configuración anterior que sí firmaste, por ejemplo una en modo observar;
+- devolver una configuración anterior que sí firmaste, por ejemplo una con reglas más abiertas;
 - borrar la marca de una aprobación usada y volver a usarla mientras valga (30 minutos);
 - leer `llave.json` y probar frases por su cuenta. Lo que lo frena es una frase larga;
 - capturar la frase mientras la escribes, o cambiar tu `PATH` para que `torbyn` sea otro programa.

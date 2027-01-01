@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { instalar, desinstalar, cambiarModo, aceptarReglas } = require('../instalar/instalar');
+const { instalar, desinstalar, aceptarReglas } = require('../instalar/instalar');
 const { versionValida, versionDe, buscarClaude } = require('../instalar/comun');
 const { sha256 } = require('../estado/texto');
 const { proyectoValido } = require('../estado/llave');
@@ -37,9 +37,8 @@ test('instala: ajustes, hooks y proyecto.json completos', () => {
   assert.ok(proyectoValido(p.datos, p.id, fs.readFileSync(path.join(p.dir, 'proyecto.json')), leerJson(path.join(p.datos, 'indice.json'))[p.id]));
 });
 
-test('recién instalado observa; la autoprueba responde deny sin eventos', () => {
+test('la autoprueba responde deny sin eventos', () => {
   const p = instalado();
-  assert.strictEqual(leerJson(path.join(p.dir, 'reglas.json')).modo, 'observar');
   assert.deepStrictEqual(eventos(p.dir), []);
   const r = correrInstalado(p, util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz, session_id: 'torbyn-autoprueba' }));
   assert.strictEqual(r.decision, 'deny');
@@ -49,7 +48,6 @@ test('recién instalado observa; la autoprueba responde deny sin eventos', () =>
 
 test('reinstalar no duplica ni pisa reglas, eventos u original', () => {
   const p = instalado({ ajustes: AJENOS });
-  cambiarModo(p.dir, 'controlar', util.firmante);
   correrInstalado(p, util.evento('Bash', { command: 'npm test' }, { cwd: p.raiz }));
   const antes = { ajustes: fs.readFileSync(p.local), reglas: fs.readFileSync(path.join(p.dir, 'reglas.json')), n: eventos(p.dir).length };
   assert.strictEqual(antes.n, 1);
@@ -136,14 +134,13 @@ test('si la autoprueba falla no toca los ajustes', () => {
   assert.deepStrictEqual(leerJson(path.join(p.datos, 'indice.json')), {});
 });
 
-test('reglas cambiadas por fuera: modo y reinstalar no las dan por buenas; aceptar sí', () => {
+test('reglas cambiadas por fuera: reinstalar no las da por buenas; aceptar sí', () => {
   const p = instalado();
   const f = path.join(p.dir, 'reglas.json');
   const r = leerJson(f);
   fs.writeFileSync(f, JSON.stringify(r));
   const ev = () => util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz });
   assert.match(correrInstalado(p, ev()).motivo, /aceptar/);
-  assert.throws(() => cambiarModo(p.dir, 'controlar', util.firmante), codigo('alterado'));
   assert.throws(() => instalar(p.raiz, p.opciones), codigo('alterado'));
   const vista = sha256(fs.readFileSync(f));
   assert.throws(() => aceptarReglas(p.dir, util.firmante, sha256('otra')), codigo('alterado')); // no son las que vio

@@ -55,7 +55,7 @@ test('plan: bloquear', () => tabla([
   ['Bash', 'cat ~/.ssh/id_rsa', 'bloquear', 'credenciales'],
   ['Bash', 'echo x > .claude/settings.local.json', 'bloquear', 'torbyn-propio'],
   ['Write', w(path.join(P.datos, 'x.json')), 'bloquear', 'torbyn-propio'],
-  ['Bash', 'torbyn modo . observar', 'bloquear', 'torbyn-propio'],
+  ['Bash', 'torbyn reglas . aceptar', 'bloquear', 'torbyn-propio'],
 ]));
 
 test('cada caso fijado en código', () => {
@@ -112,7 +112,7 @@ test('lo estricto gana, y leer lo de Torbyn sin tubería no se bloquea', () => t
   ['Bash', 'echo a\nrm -rf x', 'pedir', 'borrar-o-reescribir'],
   ['PowerShell', 'schtasks /create /tn x', 'pedir', 'sistema'],
   ['Bash', 'echo torbyn', 'pedir', 'por-defecto'],
-  ['Bash', 'git commit -m "torbyn modo . observar"', 'pedir', 'por-defecto'],
+  ['Bash', 'git commit -m "torbyn reglas . aceptar"', 'pedir', 'por-defecto'],
   ['Bash', 'ls zona/nota.txt:flujo', 'pedir', 'por-defecto'],
   ['PowerShell', 'Get-Content env:PATH', 'pedir', 'por-defecto'],
   ['Bash', { command: 3 }, 'pedir', 'por-defecto'],
@@ -120,10 +120,10 @@ test('lo estricto gana, y leer lo de Torbyn sin tubería no se bloquea', () => t
   ['HerramientaNueva', { x: 1 }, 'pedir', 'por-defecto'],
 ]));
 
-test('tambienObservando solo lo de Torbyn', () => {
-  assert.strictEqual(P.decidir('Write', w(path.join(P.datos, 'x'))).tambienObservando, true);
-  assert.strictEqual(P.decidir('Bash', { command: 'cat ~/.ssh/id_rsa' }).tambienObservando, false);
-  assert.strictEqual(P.decidir('Bash', { command: 'npm test' }).tambienObservando, false);
+test('deTorbyn solo lo de Torbyn', () => {
+  assert.strictEqual(P.decidir('Write', w(path.join(P.datos, 'x'))).deTorbyn, true);
+  assert.strictEqual(P.decidir('Bash', { command: 'cat ~/.ssh/id_rsa' }).deTorbyn, false);
+  assert.strictEqual(P.decidir('Bash', { command: 'npm test' }).deTorbyn, false);
 });
 
 test('junction: ni se permite salir ni se esquiva el bloqueo', () => {

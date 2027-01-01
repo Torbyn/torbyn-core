@@ -7,7 +7,7 @@ Gracias por mirar. Torbyn es pequeño y está empezando, así que lo que más ay
 ## Antes de escribir código
 
 - **¿Una forma de saltarse la protección?** No abras un aviso público. [Avisa en privado](https://github.com/Torbyn/torbyn-core/security/advisories/new).
-- **¿Un fallo o una decisión equivocada?** Abre un aviso con la acción exacta, el modo y las versiones. Quita antes claves, nombres y rutas.
+- **¿Un fallo o una decisión equivocada?** Abre un aviso con la acción exacta y las versiones. Quita antes claves, nombres y rutas.
 - **¿Una función nueva?** Abre un aviso antes de programarla, para que nadie trabaje en balde.
 
 ## Qué aceptamos

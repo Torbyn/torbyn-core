@@ -7,7 +7,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { principal } = require('../bin/torbyn');
 const util = require('./util');
-const { CMD, preparar, correrInstalado, eventos, leerJson } = require('./instalar-util');
+const { CMD, preparar, correrInstalado, eventos } = require('./instalar-util');
 
 function consola(extra) {
   const p = preparar(extra);
@@ -25,11 +25,9 @@ test('instalar, pedir, aprobar, pasar una vez, negar y desinstalar', async () =>
   const ajustes = '{\n    "permissions": {"allow": ["Bash(ls)"]}\n}';
   const { p, correr, dir } = consola({ ajustes });
   assert.match((await correr('estado')).texto, /no está instalado/);
-  assert.match((await correr('instalar', p.raiz)).texto, /El hook responde[\s\S]*OBSERVANDO/);
+  assert.match((await correr('instalar', p.raiz)).texto, /El hook responde[\s\S]*Ya protege/);
   let llamada = 0;
   const orden = (command, extra) => correrInstalado(p, util.evento('Bash', { command }, { cwd: p.raiz, tool_use_id: `t${++llamada}`, ...extra }));
-  assert.strictEqual(orden('node tarea.js').stdout, ''); // observa
-  assert.strictEqual((await correr('modo', p.raiz, 'controlar')).codigo, 0);
 
   const guion = path.join(p.raiz, 'tarea.js');
   fs.writeFileSync(guion, 'console.log(1)');
@@ -59,10 +57,8 @@ test('instalar, pedir, aprobar, pasar una vez, negar y desinstalar', async () =>
 });
 
 test('las órdenes en inglés hacen lo mismo', async () => {
-  const { p, correr, dir } = consola();
+  const { p, correr } = consola();
   assert.strictEqual((await correr('install', p.raiz)).codigo, 0);
-  assert.strictEqual((await correr('mode', p.raiz, 'enforce')).codigo, 0);
-  assert.strictEqual(leerJson(path.join(dir(), 'reglas.json')).modo, 'controlar');
   correrInstalado(p, util.evento('Bash', { command: 'npm test' }, { cwd: p.raiz }));
   const codigo = /^([0-9a-f]{8}) /m.exec((await correr('pending')).texto)[1];
   assert.strictEqual((await correr('approve', codigo)).codigo, 0);
@@ -72,7 +68,6 @@ test('las órdenes en inglés hacen lo mismo', async () => {
 test('si un archivo cambió después de pedirla, no se aprueba: queda pendiente la nueva', async () => {
   const { p, correr } = consola();
   await correr('instalar', p.raiz);
-  await correr('modo', p.raiz, 'controlar');
   const guion = path.join(p.raiz, 'tarea.js');
   fs.writeFileSync(guion, '1');
   const orden = () => correrInstalado(p, util.evento('Bash', { command: 'node tarea.js' }, { cwd: p.raiz }));
@@ -90,7 +85,6 @@ test('si un archivo cambió después de pedirla, no se aprueba: queda pendiente 
 test('la ficha no deja que la orden escriba en la terminal ni esconde que falta texto', async () => {
   const { p, correr } = consola();
   await correr('instalar', p.raiz);
-  await correr('modo', p.raiz, 'controlar');
   correrInstalado(p, util.evento('Bash', { command: `echo \x1b[2J\r oculto ${'a'.repeat(9000)}; rm -rf src` }, { cwd: p.raiz }));
   const codigo = /^([0-9a-f]{8}) /m.exec((await correr('pendientes')).texto)[1];
   const { texto } = await correr('aprobar', codigo);
@@ -100,7 +94,7 @@ test('la ficha no deja que la orden escriba en la terminal ni esconde que falta 
 
 test('lo mal escrito enseña la ayuda y no pide la frase', async () => {
   const { p, correr, frases } = consola();
-  for (const argv of [[], ['constructor'], ['reglas', p.raiz], ['reglas', p.raiz, 'otra'], ['instalar'], ['modo', p.raiz, 'nada'], ['aprobar'], ['estado', 'x']]) {
+  for (const argv of [[], ['constructor'], ['reglas', p.raiz], ['reglas', p.raiz, 'otra'], ['instalar'], ['aprobar'], ['estado', 'x']]) {
     const r = await correr(...argv);
     assert.strictEqual(r.codigo, 1);
     assert.match(r.texto, /^Uso:/);

@@ -52,30 +52,23 @@ test('lo corto se decide sin hilo; lo que puede atascarse, con hilo', () => {
   for (const ev of conHilo) assert.strictEqual(donde(ev), 'hilo', JSON.stringify(ev.tool_input).slice(0, 80));
 });
 
-test('sin hilo y fuera de plazo: niega, lo anota y no gasta la aprobación; también en observar', () => {
+test('sin hilo y fuera de plazo: niega, lo anota y no gasta la aprobación', () => {
   // Tarda hasta pasados 8,6 s desde que arrancó node, solo mientras exista la marca.
-  const lento = "if (require('fs').existsSync(a[1].datos + '/lento')) while (process.uptime() < 8.6) {}";
-  for (const modo of ['controlar', 'observar']) {
-    const p = montar(lento, { modo });
-    const marca = path.join(p.datos, 'lento');
-    const orden = () => p.pre('Bash', { command: modo === 'controlar' ? 'npm test' : 'ls' });
-    if (modo === 'controlar') {
-      assert.strictEqual(p.correr(orden()).decision, 'deny');
-      util.abrirCola(p.dir).aprobar(util.abrirCola(p.dir).listar()[0].id, { canal: 'terminal' });
-    }
-    fs.writeFileSync(marca, '');
-    const r = p.correr(orden());
-    assert.strictEqual(r.codigo, 0, r.stderr);
-    assert.strictEqual(r.decision, 'deny', r.stdout);
-    assert.match(r.motivo, /tardó demasiado/);
-    assert.strictEqual(p.eventos()[0].decision.regla, 'fijo:plazo');
-    assert.ok(p.eventos().every((e) => !['sin_objecion', 'solo_registrada', 'pasada_con_aprobacion'].includes(e.decision?.aplicada)));
-    if (modo === 'controlar') {
-      fs.rmSync(marca);
-      assert.strictEqual(p.correr(orden()).stdout, '');
-      assert.strictEqual(p.eventos()[0].decision.aplicada, 'pasada_con_aprobacion');
-    }
-  }
+  const p = montar("if (require('fs').existsSync(a[1].datos + '/lento')) while (process.uptime() < 8.6) {}");
+  const marca = path.join(p.datos, 'lento');
+  const orden = () => p.pre('Bash', { command: 'npm test' });
+  assert.strictEqual(p.correr(orden()).decision, 'deny');
+  util.abrirCola(p.dir).aprobar(util.abrirCola(p.dir).listar()[0].id, { canal: 'terminal' });
+  fs.writeFileSync(marca, '');
+  const r = p.correr(orden());
+  assert.strictEqual(r.codigo, 0, r.stderr);
+  assert.strictEqual(r.decision, 'deny', r.stdout);
+  assert.match(r.motivo, /tardó demasiado/);
+  assert.strictEqual(p.eventos()[0].decision.regla, 'fijo:plazo');
+  assert.ok(p.eventos().every((e) => !['sin_objecion', 'pasada_con_aprobacion'].includes(e.decision?.aplicada)));
+  fs.rmSync(marca);
+  assert.strictEqual(p.correr(orden()).stdout, '');
+  assert.strictEqual(p.eventos()[0].decision.aplicada, 'pasada_con_aprobacion');
 });
 
 test('el evento de dejar pasar dice que Torbyn no se opuso, no que se ejecutara', () => {
@@ -86,9 +79,6 @@ test('el evento de dejar pasar dice que Torbyn no se opuso, no que se ejecutara'
   util.abrirCola(p.dir).aprobar(util.abrirCola(p.dir).listar()[0].id, { canal: 'terminal' });
   p.correr(p.pre('Bash', { command: 'npm test' }));
   assert.match(p.eventos()[0].decision.motivo, /^Torbyn no se opuso porque lo aprobaste: /);
-  const q = montar('', { modo: 'observar' });
-  q.correr(q.pre('Bash', { command: 'npm test' }));
-  assert.match(q.eventos()[0].decision.motivo, /^Observando, Torbyn no se opuso: /);
 });
 
 test('PostToolUseFailure queda como ejecutada con fallo; PostToolUse, sin él', () => {

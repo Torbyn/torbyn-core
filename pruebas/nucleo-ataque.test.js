@@ -342,7 +342,7 @@ test('una ruta /c/... a los ajustes o a los datos se bloquea también en las her
   const msys = (f) => `/${f[0].toLowerCase()}${f.slice(2).replace(/\\/g, '/')}`;
   for (const f of [path.join(m.raiz, '.claude', 'settings.local.json'), path.join(m.dir, 'reglas.json')]) {
     const r = m.decidir('Write', { file_path: msys(f), content: 'x' });
-    assert.deepStrictEqual([r.decision, r.tambienObservando], ['bloquear', true], f);
+    assert.deepStrictEqual([r.decision, r.deTorbyn], ['bloquear', true], f);
   }
   assert.strictEqual(m.decidir('Write', { file_path: msys(path.join(m.raiz, 'a.txt')), content: 'x' }).decision, 'pedir');
 });

@@ -11,21 +11,21 @@ const NOMBRES = new Set(['torbyn', 'torbyn.cmd', 'torbyn.js']);
 const SEP = '[ \\t"\'`,;()\\[\\]]{1,8}';
 const CARPETA = '(?:\\.{1,2}|[^\\s"\'`,]{0,300}[\\\\/:$%~][^\\s"\'`,]{0,300})';
 const CODIGO_COLA = '[0-9a-f]{4,64}(?![\\w./\\\\-])'; // el de una acción pendiente
-const FORMA = `(?:(?:modo|mode|[$%!@][^\\s"'\`,]{0,60})${SEP}${CARPETA}${SEP}(?:observar|controlar|observe|enforce)(?![\\w./\\\\-])`
+const FORMA = `(?:[$%!@][^\\s"'\`,]{0,60}${SEP}${CARPETA}${SEP}(?:aceptar|accept)(?![\\w./\\\\-])`
   + `|(?:desinstalar|uninstall)${SEP}${CARPETA}(?=$|[\\s"'\`,)\\]])|(?:reglas|rules)${SEP}${CARPETA}${SEP}(?:aceptar|accept)(?![\\w-])|(?:aprobar|approve|negar|deny)${SEP}${CODIGO_COLA})`;
 // La carpeta que nombran unos argumentos con la forma de los de Torbyn. Se comprueba aparte que sea de un proyecto controlado.
 const UNA = '("[^"\\n]{1,300}"|\'[^\'\\n]{1,300}\'|[^\\s"\'`,;()\\[\\]]{1,300})';
-const ARGUMENTOS = new RegExp(`(?:^|[\\s"'\`,(\\[=])(?:(?:modo|mode|[$%!@][^\\s"'\`,]{0,60})${SEP}${UNA}${SEP}(?:observar|controlar|observe|enforce)(?![\\w./\\\\-])|(desinstalar)(?:["'\`]?[ \\t,(\\[]{1,6}|${SEP})${UNA}|(?:reglas|rules)${SEP}${UNA}${SEP}(?:aceptar|accept)(?![\\w-]))`, 'gm');
+const ARGUMENTOS = new RegExp(`(?:^|[\\s"'\`,(\\[=])(?:[$%!@][^\\s"'\`,]{0,60}${SEP}${UNA}${SEP}(?:aceptar|accept)(?![\\w./\\\\-])|(desinstalar)(?:["'\`]?[ \\t,(\\[]{1,6}|${SEP})${UNA}|(?:reglas|rules)${SEP}${UNA}${SEP}(?:aceptar|accept)(?![\\w-]))`, 'gm');
 const LLAMADA = new RegExp(`torbyn(?:\\.(?:cmd|js))?${SEP}(?:${FORMA}|(?:instalar|install)${SEP}${CARPETA})`);
 const CON_FORMA = new RegExp(`\\s${FORMA}`);
 const ARCHIVO = /(?:^|[^\w.-])torbyn\.(?:cmd|js)(?![\w-]|\.\w)/;
 const SUELTO = /(?:^|[^\w.-])torbyn(?:\.(?:cmd|js))?(?=$|[\s"'`,;)\]}*]|\.(?!\w))/;
 const BUSCA_TORBYN = /\b(?:get-command|gcm|which|where(?:\.exe)?|command -v|type -p)\s+["']?torb/;
-const INTERNO_DIRECTO = /instalar["'`]\s*\)\s*\.\s*(?:cambiarmodo|desinstalar|aceptarreglas)\b/;
-const INTERNO = { test: (s) => INTERNO_DIRECTO.test(s) || (/instalar\/instalar/.test(s) && /\b(?:cambiarmodo|desinstalar|aceptarreglas)\b/.test(s))
+const INTERNO_DIRECTO = /instalar["'`]\s*\)\s*\.\s*(?:desinstalar|aceptarreglas)\b/;
+const INTERNO = { test: (s) => INTERNO_DIRECTO.test(s) || (/instalar\/instalar/.test(s) && /\b(?:desinstalar|aceptarreglas)\b/.test(s))
   || (/bin\/torbyn(?:\.js)?["'`]\s?\)/.test(s) && /\bprincipal\b/.test(s)) };
 
-const SUBORDEN = /["'`](?:modo|mode|desinstalar|uninstall|reglas|rules|aprobar|approve|negar|deny)["'`]|torbyn(?:\.(?:cmd|js))?["'`]? (?:modo|mode|desinstalar|uninstall|reglas|rules|aprobar|approve|negar|deny) /;
+const SUBORDEN = /["'`](?:desinstalar|uninstall|reglas|rules|aprobar|approve|negar|deny)["'`]|torbyn(?:\.(?:cmd|js))?["'`]? (?:desinstalar|uninstall|reglas|rules|aprobar|approve|negar|deny) /;
 const LANZA_PROCESOS = /child_process|spawn|\bexec|execa|\bzx\b|subprocess|popen|system\b|shelljs|\bstart\(|%x|\bqx\b|\bbun\.\$|deno\.command|runmain/;
 
 const LEN = 200000;
@@ -92,7 +92,7 @@ function codificados(orden) {
     const b = Buffer.from(t, 'base64');
     const lecturas = [b.toString('utf8'), b.toString('utf16le')];
     if (t.length % 2 === 0 && /^[0-9a-f]+$/i.test(t)) lecturas.push(Buffer.from(t, 'hex').toString('utf8'));
-    salida.push(...lecturas.map((s) => s.toLowerCase()).filter((s) => /torbyn/.test(s) || /\b(?:modo|mode)\s\S{1,300}\s(?:observar|controlar|observe|enforce)\b/.test(s)));
+    salida.push(...lecturas.map((s) => s.toLowerCase()).filter((s) => /torbyn/.test(s) || /\b(?:reglas|rules)\s\S{1,300}\s(?:aceptar|accept)\b/.test(s)));
   }
   return salida;
 }
@@ -253,7 +253,7 @@ function controlada(carpeta, desde, ctx, dudosa) {
   });
 }
 
-// `algo modo <carpeta> observar`, `algo desinstalar <carpeta>`... en un texto.
+// `algo reglas <carpeta> aceptar`, `algo desinstalar <carpeta>`... en un texto.
 function argumentosDeTorbyn(s, desde, ctx) {
   const f = formas(s);
   return [f[0], f[1], f[3]].some((t) => [...t.matchAll(ARGUMENTOS)].slice(0, 50).some((m) => controlada(m[1] ?? m[3] ?? m[4], desde, ctx, !m[2])));

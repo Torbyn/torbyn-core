@@ -24,7 +24,6 @@ const ALARMA = 'SE EJECUTÓ PESE A TORBYN';
 // Dejar pasar no es ejecutar: Claude Code aún puede preguntar, negar o cortar. Solo `ejecutada` lo dice.
 const SIN_OBJECION = {
   sin_objecion: 'Torbyn no se opuso',
-  solo_registrada: 'Observando, Torbyn no se opuso',
   pasada_con_aprobacion: 'Torbyn no se opuso porque lo aprobaste',
 };
 
@@ -134,18 +133,12 @@ async function main(dirPedido, texto, tamano) {
     aprobacion,
   });
 
-  // true si quedó anotado. En observar se reintenta sin sellador.
+  // true si quedó anotado.
   const anotar = (evento) => {
     try {
       registro.registrar(dir, evento, { entrada: accionEv.tool_input, sellador: registro.cargarSellador() });
       return true;
     } catch (e) {
-      if (integro && reglas.modo === 'observar') {
-        try {
-          registro.registrar(dir, evento, { entrada: accionEv.tool_input, sellador: null });
-          return true;
-        } catch { /* tampoco sin sellador */ }
-      }
       try { fs.writeSync(2, `Torbyn: no se pudo anotar (${e.message})\n`); } catch { /* sin stderr */ }
       return false;
     }
@@ -184,17 +177,11 @@ async function main(dirPedido, texto, tamano) {
     herramienta, cwd: accionEv.cwd ?? raiz, resumen: resumir(herramienta, accionEv.tool_input), huella,
   });
 
-  // Observando, un Write grande se juzga por su destino: si no toca a Torbyn, pasa anotado y sin huella.
-  const { content, ...sinContenido } = tipo === 'PreToolUse' ? ev.tool_input : {};
-  const writeGrande = tipo === 'PreToolUse' && tamano > MAX_ENTRADA && integro && reglas.modo === 'observar'
-    && ev.tool_name === 'Write' && typeof content === 'string' && JSON.stringify(sinContenido).length < MAX_ORDEN_SIN_HILO + MAX_RUTA_SIN_HILO;
-
   // Demasiado grande para revisarla: se niega, pero queda anotado.
-  if (!posterior && tamano > MAX_ENTRADA && !writeGrande) {
+  if (!posterior && tamano > MAX_ENTRADA) {
     if (!autoprueba && tipo !== 'ConfigChange') {
       anotar(datosEvento('decision', accionDe(accionEv.tool_name, null), {
-        resultado: 'bloquear', regla: 'fijo:tamano-entrada', motivo: 'entrada de más de 2 MB',
-        modo: reglas?.modo ?? 'controlar', aplicada: 'bloqueada',
+        resultado: 'bloquear', regla: 'fijo:tamano-entrada', motivo: 'entrada de más de 2 MB', aplicada: 'bloqueada',
       }));
     }
     return fallar('BLOQUEADO (entrada demasiado grande). Divídela en partes.');
@@ -230,8 +217,7 @@ async function main(dirPedido, texto, tamano) {
         ? { herramienta, cwd: raiz, resumen: visible(ev.file_path), huella: null }
         : accionDe(herramienta, null);
       anotar(datosEvento('decision', accion, {
-        resultado: 'bloquear', regla: 'fijo:integridad', motivo: `cambiado fuera de Torbyn: ${CAMBIADO}`,
-        modo: reglas?.modo ?? 'controlar', aplicada: 'bloqueada',
+        resultado: 'bloquear', regla: 'fijo:integridad', motivo: `cambiado fuera de Torbyn: ${CAMBIADO}`, aplicada: 'bloqueada',
       }));
       avisar('Torbyn: control alterado', MOTIVO_INTEGRIDAD);
     }
@@ -257,31 +243,27 @@ async function main(dirPedido, texto, tamano) {
   }
 
   const herramienta = accionEv.tool_name;
-  const pedido = { ev: writeGrande ? { ...accionEv, tool_input: { ...sinContenido, content: '' } } : accionEv, raiz, datos, usuario, reglas, proyectoId, copiable: COPIABLES.includes(herramienta), sinContenido: writeGrande };
+  const pedido = { ev: accionEv, raiz, datos, usuario, reglas, proyectoId, copiable: COPIABLES.includes(herramienta) };
   const limite = Math.max(CORTE_CALCULO_MS, process.uptime() * 1000 + MINIMO_CALCULO_MS);
   const calculado = tipo === 'PreToolUse' && sinHilo(herramienta, accionEv.tool_input)
     ? require('./calculo')(pedido)
     : await calcular(pedido, msHasta(limite));
   // Fuera de plazo aunque haya respondido: Claude Code puede estar a punto de cortar, y entonces no hay que
-  // anotar que se dejó pasar ni gastar una aprobación. Se niega en los dos modos.
+  // anotar que se dejó pasar ni gastar una aprobación.
   if (!calculado || process.uptime() * 1000 > limite) {
     if (autoprueba) return fallar('la autoprueba tardó demasiado');
     anotar(datosEvento('decision', accionDe(herramienta, null), {
-      resultado: 'bloquear', regla: 'fijo:plazo', motivo: 'tardó demasiado en revisarse', modo: reglas.modo, aplicada: 'bloqueada',
+      resultado: 'bloquear', regla: 'fijo:plazo', motivo: 'tardó demasiado en revisarse', aplicada: 'bloqueada',
     }));
     negar('Torbyn: BLOQUEADO (la acción tardó demasiado en revisarse). No se ha ejecutado. Divídela en pasos más cortos.');
     return process.exit(); // el hilo del cálculo puede seguir ocupado
   }
   const { r, h, destino, detalle } = calculado;
-  if (writeGrande) {
-    h.id = null;
-    r.motivo += '; más de 2 MB: contenido sin revisar';
-  }
   if (autoprueba) return negar('Torbyn: autoprueba correcta');
 
   const accion = { ...accionDe(herramienta, h.id), detalle };
   const anotarDecision = (aplicada, motivo = r.motivo, aprobacion = null) => anotar(datosEvento('decision', accion,
-    { resultado: r.decision, regla: r.regla, motivo, modo: reglas.modo, aplicada }, aprobacion));
+    { resultado: r.decision, regla: r.regla, motivo, aplicada }, aprobacion));
 
   // Copia del archivo que se va a sobrescribir. Devuelve su ruta, o null si no hacía falta o no se hace.
   const copiar = () => {
@@ -296,24 +278,18 @@ async function main(dirPedido, texto, tamano) {
     return path.join(carpeta, nombre);
   };
 
-  // Deja pasar solo si quedó anotado (y copiado, en modo controlar).
+  // Deja pasar solo si quedó anotado (y copiado).
   const dejarPasar = (aplicada, aprobacion = null) => {
-    try {
-      const copia = copiar();
-      if (copia && detalle) detalle.copia = copia;
-    } catch (e) {
-      if (reglas.modo !== 'observar') throw e;
-      if (detalle) detalle.deshacer = { estado: 'no', porque: 'Torbyn no pudo guardar la copia del archivo.' };
-    }
+    const copia = copiar();
+    if (copia && detalle) detalle.copia = copia;
     if (anotarDecision(aplicada, `${SIN_OBJECION[aplicada]}: ${r.motivo}`, aprobacion)) pasar();
   };
 
   if (r.decision === 'permitir') return dejarPasar('sin_objecion');
-  if (reglas.modo === 'observar' && !r.tambienObservando) return dejarPasar('solo_registrada');
 
   if (r.decision !== 'pedir') { // bloquear, o algo que no debería existir
     anotarDecision('bloqueada');
-    if (r.tambienObservando) avisar('Torbyn: bloqueado un cambio a Torbyn', `${herramienta}: ${accion.resumen}`);
+    if (r.deTorbyn) avisar('Torbyn: bloqueado un cambio a Torbyn', `${herramienta}: ${accion.resumen}`);
     return negar(`Torbyn: BLOQUEADO (${r.motivo}). No busques otra forma; sigue con otra cosa.`);
   }
 
@@ -329,7 +305,7 @@ async function main(dirPedido, texto, tamano) {
   const solicitud = {
     id: h.id, base: h.base, sesion, subagente: ev.agent_id ?? null, llamada: ev.tool_use_id ?? null,
     herramienta, cwd: accionEv.cwd, entrada: accionEv.tool_input, resumen: accion.resumen, regla: r.regla,
-    motivo: r.motivo, modo: reglas.modo, reglasHuella: proyecto.reglasHuella, archivos: h.archivos,
+    motivo: r.motivo, reglasHuella: proyecto.reglasHuella, archivos: h.archivos,
     incompleta: h.incompleta, cambios: [], detalle,
   };
   const aprobada = pendientes.aprobadaPorBase(h.base, solicitud.subagente);
@@ -342,6 +318,7 @@ async function main(dirPedido, texto, tamano) {
 
   if (resultado === 'llena') {
     anotarDecision('cola_llena', solicitud.motivo);
+    avisar('Torbyn: la cola está llena', 'Hay demasiadas acciones esperando. En tu terminal: torbyn pendientes. Aprueba o niega alguna y seguirá preguntando.');
     return negar('Torbyn: la cola está llena. No se ha ejecutado. Para y avisa a la persona.');
   }
   anotarDecision('en_cola', solicitud.motivo);

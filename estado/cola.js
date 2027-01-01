@@ -224,7 +224,7 @@ function abrir(dir, { ahora = Date.now, sellador = null, firmar = null } = {}) {
         proyecto: { id: p.id, raiz: p.raiz },
         agente: { herramienta: 'claude', sesion: s.sesion, subagente: s.subagente ?? null, llamada: s.llamada ?? null },
         accion: { herramienta: s.herramienta, cwd: s.cwd, resumen: s.resumen, huella: s.id },
-        decision: { resultado: 'pedir', regla: s.regla, motivo: s.motivo, modo: s.modo, aplicada: aprobada ? 'en_cola' : 'rechazada' },
+        decision: { resultado: 'pedir', regla: s.regla, motivo: s.motivo, aplicada: aprobada ? 'en_cola' : 'rechazada' },
         reglasHuella: s.reglasHuella,
         aprobacion,
       }, { entrada: s.entrada, sellador });

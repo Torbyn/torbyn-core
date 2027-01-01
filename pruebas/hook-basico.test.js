@@ -116,18 +116,15 @@ test('editar un archivo cubierto entre aprobar y reintentar: deny con "cambió X
   pasa(p.bash('node t.js'));
 });
 
-test('observar: npm test pasa sin salida; escribir en datos se niega', () => {
-  const p = montar({ modo: 'observar' });
-  pasa(p.bash('npm test'));
-  assert.strictEqual(p.eventos()[0].decision.aplicada, 'solo_registrada');
-  assert.strictEqual(p.cola.listar().length, 0);
+test('escribir en los datos de Torbyn se niega y se avisa a la persona', () => {
+  const p = montar();
   const r = p.correr('Write', { file_path: path.join(p.datos, 'x.txt'), content: 'x' });
   niega(r, /BLOQUEADO/);
   assert.match(r.aviso, /bloqueado un cambio a Torbyn/);
 });
 
-test('autoprueba en observar: deny, sin evento, sin cola y sin aviso', () => {
-  const p = montar({ modo: 'observar' });
+test('autoprueba: deny, sin evento, sin cola y sin aviso', () => {
+  const p = montar();
   for (const orden of ['pwd', 'npm test', 'cat ~/.ssh/id_rsa']) {
     const r = p.bash(orden, { session_id: 'torbyn-autoprueba' });
     niega(r, /autoprueba correcta/);
@@ -142,17 +139,15 @@ test('autoprueba en observar: deny, sin evento, sin cola y sin aviso', () => {
   assert.strictEqual(p.eventos().length, 0);
 });
 
-test('reglas.json alterado: deny en cualquier modo, con la orden para salir', () => {
-  for (const modo of ['controlar', 'observar']) {
-    const p = montar({ modo });
-    const f = path.join(p.dir, 'reglas.json');
-    for (const texto of [`${fs.readFileSync(f, 'utf8')} `, '{ roto']) {
-      fs.writeFileSync(f, texto);
-      niega(p.bash('pwd'), new RegExp(`torbyn reglas "${p.raiz.replace(/\\/g, '\\\\')}" aceptar`));
-    }
-    assert.strictEqual(p.eventos()[0].decision.regla, 'fijo:integridad');
-    assert.match(p.bash('pwd').aviso, /control alterado/);
+test('reglas.json alterado: deny, con la orden para salir', () => {
+  const p = montar();
+  const f = path.join(p.dir, 'reglas.json');
+  for (const texto of [`${fs.readFileSync(f, 'utf8')} `, '{ roto']) {
+    fs.writeFileSync(f, texto);
+    niega(p.bash('pwd'), new RegExp(`torbyn reglas "${p.raiz.replace(/\\/g, '\\\\')}" aceptar`));
   }
+  assert.strictEqual(p.eventos()[0].decision.regla, 'fijo:integridad');
+  assert.match(p.bash('pwd').aviso, /control alterado/);
 });
 
 test('proyecto.json alterado: deny y no se ejecuta un módulo que diga', () => {
@@ -186,10 +181,8 @@ test('PreSkillShellCommand (formato real): ls 0; npm test 2 y en cola; aprobada 
   pasa(otro(p, skillReal('pwd')));
 });
 
-test('PreSkillShellCommand: en observar pasa y anota; sin tool_input.command, 2', () => {
-  const p = montar({ modo: 'observar' });
-  pasa(otro(p, skillReal('node tarea.js SKILL', { cwd: p.raiz })));
-  assert.strictEqual(p.eventos()[0].decision.aplicada, 'solo_registrada');
+test('PreSkillShellCommand sin tool_input.command: 2', () => {
+  const p = montar();
   for (const malo of [{ tool_input: undefined }, { tool_input: {} }, { tool_input: { command: 5 } }, { tool_input: undefined, command: 'ls' }]) {
     const r = otro(p, skillReal('ls', { cwd: p.raiz, ...malo }));
     assert.strictEqual(r.codigo, 2, JSON.stringify(malo));
@@ -279,24 +272,20 @@ test('PostToolUse y PostToolUseFailure de algo negado anotan alarma', () => {
 });
 
 test('si no se puede anotar: lo que iba a pasar sale 2; lo negado se niega igual', () => {
-  for (const modo of ['controlar', 'observar']) {
-    const p = montar({ modo });
-    fs.rmSync(path.join(p.dir, 'eventos'), { recursive: true });
-    fs.writeFileSync(path.join(p.dir, 'eventos'), 'no soy una carpeta');
-    assert.strictEqual(p.bash('pwd').codigo, 2);
-    niega(p.correr('Write', { file_path: path.join(p.datos, 'x'), content: 'x' }), /BLOQUEADO/);
-  }
+  const p = montar();
+  fs.rmSync(path.join(p.dir, 'eventos'), { recursive: true });
+  fs.writeFileSync(path.join(p.dir, 'eventos'), 'no soy una carpeta');
+  assert.strictEqual(p.bash('pwd').codigo, 2);
+  niega(p.correr('Write', { file_path: path.join(p.datos, 'x'), content: 'x' }), /BLOQUEADO/);
 });
 
-test('sellador roto (en una copia de bin): controlar sale 2, observar anota sin él', () => {
-  for (const [modo, codigo] of [['controlar', 2], ['observar', 0]]) {
-    const p = montar({ modo });
-    const bin = path.join(p.datos, 'bin');
-    for (const c of ['nucleo', 'estado', 'hook']) fs.cpSync(path.join(util.REPO, c), path.join(bin, c), { recursive: true });
-    fs.writeFileSync(path.join(bin, 'estado', 'sellador.js'), "module.exports = { sellar() { throw new Error('roto'); } };");
-    const r = spawnSync(process.execPath, [path.join(bin, 'hook', 'hook.js'), p.dir],
-      { input: JSON.stringify(util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz })), encoding: 'utf8' });
-    assert.strictEqual(r.status, codigo, r.stderr);
-    assert.strictEqual(p.eventos().length, modo === 'observar' ? 1 : 0);
-  }
+test('sellador roto (en una copia de bin): sale 2 y no pasa nada sin anotar', () => {
+  const p = montar();
+  const bin = path.join(p.datos, 'bin');
+  for (const c of ['nucleo', 'estado', 'hook']) fs.cpSync(path.join(util.REPO, c), path.join(bin, c), { recursive: true });
+  fs.writeFileSync(path.join(bin, 'estado', 'sellador.js'), "module.exports = { sellar() { throw new Error('roto'); } };");
+  const r = spawnSync(process.execPath, [path.join(bin, 'hook', 'hook.js'), p.dir],
+    { input: JSON.stringify(util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz })), encoding: 'utf8' });
+  assert.strictEqual(r.status, 2, r.stderr);
+  assert.strictEqual(p.eventos().length, 0);
 });

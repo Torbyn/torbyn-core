@@ -128,9 +128,9 @@ function archivosDe(herramienta, e, h, info, destino) {
 
 // r: lo que devuelve decidir; h: huella; destino: ruta completa si la herramienta escribe un archivo, o null.
 // -> {archivos, incompleta, lineas: {anade, quita} | {nada: true} | {porque}, deshacer: {estado, porque}} o null.
-function detallar({ herramienta, entrada, r, h, destino, sinContenido = false }) {
+function detallar({ herramienta, entrada, r, h, destino }) {
   try {
-    const e = sinContenido ? { ...entrada, content: undefined } : entrada ?? {};
+    const e = entrada ?? {};
     let info = null;
     if (destino) try { info = fs.statSync(destino); } catch (x) { if (x.code !== 'ENOENT') throw x; }
     const deshacer = deshacerDe(herramienta, e, r, info, destino);

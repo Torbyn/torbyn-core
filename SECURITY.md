@@ -7,13 +7,13 @@
 Please do not open a public issue for a way around the protection. [Report it privately](https://github.com/Torbyn/torbyn-core/security/advisories/new).
 If you cannot use GitHub, write to hello@torbyn.com with the subject "Security".
 
-Include the exact action, the mode, the Torbyn commit, and the Claude Code and Node.js versions. Remove any secret first.
+Include the exact action, the Torbyn commit, and the Claude Code and Node.js versions. Remove any secret first.
 Only the latest version gets fixes.
 
 ## What it defends against
 
 A coding agent that acts through Claude Code's tools and, by mistake or because of text it has read, tries something you did not want. That
-includes trying to approve its own actions, change the rules or the mode, or uninstall Torbyn.
+includes trying to approve its own actions, change the rules, or uninstall Torbyn.
 
 It does **not** defend against malware, or against any program already running under your Windows account.
 
@@ -21,11 +21,11 @@ It does **not** defend against malware, or against any program already running u
 
 | Path | What stops it |
 |---|---|
-| Agent runs `torbyn approve`, `mode`, `rules` or `uninstall` | The hook blocks it in both modes; the command also needs your passphrase |
+| Agent runs `torbyn approve`, `rules` or `uninstall` | The hook blocks it; the command also needs your passphrase |
 | Same, through a script, alias, variable or encoded command | The hook blocks the forms it recognises; the passphrase covers the rest |
-| Agent writes to Torbyn's files or to Claude Code settings | The hook blocks it in both modes |
+| Agent writes to Torbyn's files or to Claude Code settings | The hook blocks it |
 | Forged, copied or extended approval file | The Ed25519 signature does not match |
-| Edited rules or mode, even with all hashes recalculated | The project file is signed; every action is denied |
+| Edited rules, even with all hashes recalculated | The project file is signed; every action is denied |
 | Deleted or damaged key | Every action is denied |
 | Hook crash, timeout or unreadable input | Exit code 2, which Claude Code treats as a block |
 
@@ -37,7 +37,7 @@ The private key is stored in `llave.json`, encrypted with AES-256-GCM. The encry
 
 - remove the hooks from `.claude\settings.local.json`, or edit the installed hook;
 - replace the key with its own and sign anything. `torbyn status` then shows a different key fingerprint and your passphrase stops working;
-- restore an older configuration that you did sign, for example one in observe mode;
+- restore an older configuration that you did sign, for example one with looser rules;
 - delete the marker of a used approval, and so reuse it while it is still valid (30 minutes);
 - read `llave.json` and try passphrases against it offline. A long passphrase is what slows this down;
 - capture the passphrase as you type it, or change your `PATH` so that `torbyn` is another program.

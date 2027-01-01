@@ -57,7 +57,7 @@ function ponerLlave(datos) {
 // La cola tal como la abre quien sabe la frase: puede aprobar.
 const abrirCola = (dir, opciones = {}) => cola.abrir(dir, { firmar: firmante.firmar, ...opciones });
 
-// opciones: { modo = 'controlar', reglas (objeto entero), datos, extra (campos de proyecto.json) }
+// opciones: { reglas (objeto entero), datos, extra (campos de proyecto.json) }
 function proyecto(opciones = {}) {
   const datos = opciones.datos ?? carpetaTemporal();
   const raiz = carpetaTemporal();
@@ -72,7 +72,6 @@ function proyecto(opciones = {}) {
     reglas = fs.existsSync(DEFECTO)
       ? JSON.parse(fs.readFileSync(DEFECTO, 'utf8'))
       : { version: 1, porDefecto: 'pedir', secretos: [], reglas: [] };
-    reglas.modo = opciones.modo ?? 'controlar';
   }
   const fr = path.join(dir, 'reglas.json');
   escribirJson(fr, reglas);

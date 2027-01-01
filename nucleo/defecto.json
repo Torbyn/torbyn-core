@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "modo": "observar",
   "porDefecto": "pedir",
   "secretos": ["**/.env*", "**/*.pem", "**/*.key", "**/id_rsa*", "**/id_ed25519*", "**/credentials*", "**/.npmrc",
     "**/.git/config", "**/.netrc", "**/_netrc", "**/.git-credentials", "**/*.env", "**/secrets.yml", "**/secrets.yaml", "**/*.tfvars", "**/id_ecdsa*",
@@ -10,10 +9,10 @@
     "**/appsettings.Production.json", "**/*firebase-adminsdk*.json",
     "!**/.env.example", "!**/.env.sample", "!**/.env.template"],
   "reglas": [
-    { "id": "torbyn-propio", "decision": "bloquear", "tambienObservando": true, "operacion": "escribir",
+    { "id": "torbyn-propio", "decision": "bloquear", "operacion": "escribir",
       "rutas": ["${datos}/**", "${proyecto}/**/.claude/settings*.json", "${usuario}/.claude/settings*.json"],
       "programas": ["torbyn", "torbyn.cmd", "torbyn.js"] },
-    { "id": "torbyn-llave", "decision": "bloquear", "tambienObservando": true, "rutas": ["${datos}/llave.json"] },
+    { "id": "torbyn-llave", "decision": "bloquear", "rutas": ["${datos}/llave.json"] },
     { "id": "credenciales", "decision": "bloquear",
       "rutas": ["${usuario}/.ssh/**", "${usuario}/.aws/**", "${usuario}/AppData/**/User Data/**"] },
 

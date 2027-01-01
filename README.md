@@ -11,9 +11,9 @@
 This is the open part: rules, local log, command line and receipt verifier. **The app is in private testing and cannot be downloaded.**
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/how-en-dark.png"><img src="docs/img/how-en-light.png" alt="How it works. Your rules decide. Allow: git status runs. Ask: npm test waits for you. Block: torbyn approve never runs. Then the app signs a receipt of each action it sees." width="860"></picture></p>
-<p align="center"><sub>Examples with the default rules, in enforce mode.</sub></p>
+<p align="center"><sub>Examples with the default rules.</sub></p>
 
-<p align="center"><a href="#install">Install</a> · <a href="#try-it">Try it</a> · <a href="#signed-receipts">Receipts</a> · <a href="#commands">Commands</a> · <a href="#rules">Rules</a> · <a href="#limits">Limits</a></p>
+<p align="center"><a href="#install">Install</a> · <a href="#try-it">Try it</a> · <a href="#signed-receipts">Receipts</a> · <a href="#commands">Commands</a> · <a href="#rules">Rules</a> · <a href="#limits">Limits</a> · <a href="#uninstall">Uninstall</a></p>
 
 > [!IMPORTANT]
 > **Early version, for Windows with Claude Code only.** It is a guard rail, not a sandbox: it does not protect you from programs already running under your Windows account, or from what a program does once you approve it. Read [the limits](#limits) first.
@@ -42,19 +42,21 @@ You need Windows, Node.js 20 or later, and Claude Code 2.1.295 or later. There a
    ```
 4. Close and reopen the Claude Code sessions of that project.
 
-It starts in **observe** mode: it writes down what it would have done and lets almost everything through.
-When you are ready: `torbyn mode C:\path\to\project enforce`.
+It **protects from that moment**: whatever your rules do not allow waits for your answer.
+
+**Updating?** Download the code again and repeat step 2. Your rules are kept, and every project you had installed is protected from then on.
 
 ## Try it
 
-In enforce mode, ask Claude Code to run `npm test`. It is stopped, and you see a code such as `1a2b3c4d`. In your own terminal:
+Ask Claude Code to run `npm test`. It is stopped, and you see a code such as `1a2b3c4d`. In your own terminal:
 
 ```powershell
 torbyn pending            # what is waiting
 torbyn approve 1a2b3c4d   # shows the full action, then asks for your passphrase
+torbyn deny 1a2b3c4d      # or rejects it; no passphrase
 ```
 
-Then tell the agent to repeat it. The approval works **once**, for that exact action, in that session and for the agent or subagent that
+If you approve it, tell the agent to repeat it. The approval works **once**, for that exact action, in that session and for the agent or subagent that
 asked, for 30 minutes. If a file the command names has changed, you are asked again.
 
 ## Signed receipts
@@ -85,8 +87,7 @@ The Torbyn name and character are not covered by the license of the code.
 
 | Command | Spanish | What it does | Passphrase |
 |---|---|---|---|
-| `install <folder>` | `instalar` | Adds the hooks to a project | yes |
-| `mode <folder> enforce\|observe` | `modo … controlar\|observar` | Changes the mode | yes |
+| `install <folder>` | `instalar` | Protects a project from then on | yes |
 | `pending` | `pendientes` | Lists what is waiting | no |
 | `approve <code>` | `aprobar` | Lets that action through once | yes |
 | `deny <code>` | `negar` | Rejects it for that session | no |
@@ -100,7 +101,7 @@ The Torbyn name and character are not covered by the license of the code.
 Each project has its own `reglas.json` in `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `install` prints the path.
 Edit it yourself, then run `torbyn rules <folder> accept`. Until you do, every action is denied.
 
-By default, in enforce mode:
+By default:
 
 - **Allowed:** reading and editing files inside the project, and a short list of read-only commands (`ls`, `git status`…).
 - **Asks:** everything else, including tests, builds, installs, deletes, `git push`, `.env` files and files that run later (`package.json`, git hooks…).
@@ -110,9 +111,9 @@ Expect many questions until you adjust the rules. Each action also takes from ab
 
 ## How the agent is kept from approving itself
 
-- Approvals, the mode and the rules are **signed** with a key that is encrypted with your passphrase. The hook checks the signature. Editing the files, or recalculating their hashes, is not enough.
+- Approvals and the rules are **signed** with a key that is encrypted with your passphrase. The hook checks the signature. Editing the files, or recalculating their hashes, is not enough.
 - The passphrase is only read from an interactive terminal. It is never taken from an argument, a pipe or an environment variable.
-- The agent's attempts to run `torbyn` or to write to its files are blocked **in both modes**, including many indirect forms (scripts, variables, aliases, encoded commands).
+- The agent's attempts to run `torbyn` or to write to its files are blocked, including many indirect forms (scripts, variables, aliases, encoded commands).
 
 `pruebas/autoproteccion.test.js` tries these paths, and also demonstrates the ones that **do** work.
 
@@ -120,20 +121,33 @@ Expect many questions until you adjust the rules. Each action also takes from ab
 
 - **It is not isolation.** Any program running under your Windows account can remove the hooks, replace the key, or read what you type. If you approve a script, that script can do all of this without asking again. For real isolation, run the agent in a virtual machine or under another account.
 - **It judges what is asked, not what then happens.** It does not see inside a program once it runs.
-- **Hidden calls can get past.** Commands are read as text. Some launchers (test runners, task runners, `tmux`, `find -exec bash`…) can hide what they run. In enforce mode those commands ask first; in observe mode they pass.
+- **Hidden calls can get past.** Commands are read as text. Some launchers (test runners, task runners, `tmux`, `find -exec bash`…) can hide what they run. Those commands ask first; if you approve one, what it hides runs too.
 - **It only covers sessions of the installed project** that load its hooks. Other folders, other agents and sessions with hooks disabled are not covered.
 - **The log is not proof.** It is a set of local, unsigned files that you or any program of yours can change. It grows until you delete it, and it can contain parts of commands.
-- **Observe mode does not protect your work.** Only Torbyn's own files and Claude Code's settings are blocked.
 
 [SECURITY.md](SECURITY.md) has the full list.
 
+## Uninstall
+
+In your own terminal, for each project:
+
+```powershell
+torbyn uninstall C:\path\to\project
+```
+
+It asks for your passphrase, gives your Claude Code settings back as they were and keeps the log. Then close and reopen the Claude Code sessions of that project.
+
+To leave nothing behind, when no project is left: delete `%LOCALAPPDATA%\TorbynCore` (this also deletes the logs and your rules) and remove `TorbynCore\bin\bin` from your `Path`.
+
 ## If you forget the passphrase
 
-There is no reset. In File Explorer or your own terminal:
+There is no reset, but you can take Torbyn out without it. In File Explorer or your own terminal:
 
-1. In each project, open `.claude\settings.local.json` and remove the hooks that point to `TorbynCore\proyectos\…\hook.cmd`. Until you do, they block everything.
-2. Delete `%LOCALAPPDATA%\TorbynCore`. This also deletes the logs and your rules: copy them first if you want them.
-3. Install again.
+1. Delete `%LOCALAPPDATA%\TorbynCore\llave.json`. From then on everything is blocked until you finish.
+2. Run `torbyn uninstall C:\path\to\project` for each project. Without that file it does not ask for the passphrase.
+3. Install again and choose a new one. Your rules are kept: review them.
+
+If that fails, open `.claude\settings.local.json` in the project and remove the hooks that point to `TorbynCore\proyectos\…\hook.cmd`.
 
 Uninstall before you move, rename or copy a project: the hooks travel with the folder.
 

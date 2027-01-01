@@ -156,8 +156,8 @@ test('8. registro y aviso no esconden el final de una orden', () => {
 // ---- 14, 15 ----
 
 test('14. proyecto.json y reglas de otro proyecto no pasan la integridad', () => {
-  const a = montar({ modo: 'observar' });
-  const b = montar({ modo: 'observar', datos: a.datos });
+  const a = montar();
+  const b = montar({ datos: a.datos });
   for (const f of ['proyecto.json', 'reglas.json']) fs.copyFileSync(path.join(a.dir, f), path.join(b.dir, f));
   niega(b.bash('npm test'), /cambiados fuera de Torbyn/);
   assert.strictEqual(b.eventos()[0].proyecto.id, path.basename(b.dir));

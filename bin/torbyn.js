@@ -1,10 +1,10 @@
 'use strict';
-// Línea de órdenes. Lo que abre la mano (aprobar, cambiar de modo, aceptar reglas, desinstalar) pide la frase secreta.
+// Línea de órdenes. Lo que abre la mano (aprobar, aceptar reglas, desinstalar) pide la frase secreta.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const c = require('../instalar/comun');
-const { instalar, desinstalar, cambiarModo, aceptarReglas } = require('../instalar/instalar');
+const { instalar, desinstalar, aceptarReglas } = require('../instalar/instalar');
 const { revisar } = require('../instalar/revisar');
 const { cargarReglas } = require('../nucleo');
 const { leer } = require('../estado/registro');
@@ -14,8 +14,7 @@ const d = require('./decisiones');
 const { pedirFrase } = require('./frase');
 
 const AYUDA = `Uso:
-  torbyn instalar <carpeta>                  pone el control en un proyecto (empieza observando)
-  torbyn modo <carpeta> controlar|observar   cambia el modo
+  torbyn instalar <carpeta>                  protege un proyecto desde ese momento
   torbyn pendientes                          lo que espera tu decisión, con su código
   torbyn aprobar <código>                    deja pasar esa acción una vez
   torbyn negar <código>                      la rechaza para esa sesión
@@ -24,15 +23,13 @@ const AYUDA = `Uso:
   torbyn reglas <carpeta> aceptar            da por buenas las reglas que has editado
   torbyn desinstalar <carpeta>               lo quita de un proyecto
 
-English: install, mode <folder> enforce|observe, pending, approve, deny, status, log, rules <folder> accept, uninstall`;
+English: install, pending, approve, deny, status, log, rules <folder> accept, uninstall`;
 
-const OBSERVANDO = 'OBSERVANDO: casi todo pasa y se anota. Solo niega lo que toca o parece tocar a Torbyn o a los ajustes de '
-  + 'Claude Code, lo que tarda demasiado en revisarse y lo de más de 2 MB (menos escribir un archivo).';
 const EN_INGLES = {
-  install: 'instalar', uninstall: 'desinstalar', mode: 'modo', pending: 'pendientes', approve: 'aprobar', deny: 'negar', status: 'estado', log: 'registro', rules: 'reglas',
+  install: 'instalar', uninstall: 'desinstalar', pending: 'pendientes', approve: 'aprobar', deny: 'negar', status: 'estado', log: 'registro', rules: 'reglas',
 };
-const EXTRA_EN_INGLES = { enforce: 'controlar', observe: 'observar', accept: 'aceptar' };
-const FORMA = { instalar: [2], desinstalar: [2], modo: [3], pendientes: [1], aprobar: [2], negar: [2], estado: [1], registro: [1, 2], reglas: [3] };
+const EXTRA_EN_INGLES = { accept: 'aceptar' };
+const FORMA = { instalar: [2], desinstalar: [2], pendientes: [1], aprobar: [2], negar: [2], estado: [1], registro: [1, 2], reglas: [3] };
 const MAX_REGISTRO = 30;
 
 function dirInstalado(datos, carpeta) {
@@ -60,10 +57,7 @@ function estado(datos, versionClaude, decir) {
   for (const dir of dirs) {
     const { proyecto } = c.leerProyecto(dir);
     const control = revisar(dir, { versionClaude });
-    let modo = 'desconocido (reglas ilegibles)';
-    try { modo = cargarReglas(path.join(dir, 'reglas.json')).modo; } catch { /* lo dice control */ }
     decir(`${visible(proyecto?.nombre ?? path.basename(dir))}  ${visible(proyecto?.raiz ?? '')}`);
-    decir(`  Modo: ${modo === 'observar' ? OBSERVANDO : modo}`);
     decir(`  Control: ${control.ok ? 'El hook responde' : 'CON PROBLEMAS'}`);
     for (const p of control.problemas) decir(`    - ${p}`);
     const llamada = d.ultimaLlamada(dir, proyecto);
@@ -89,7 +83,7 @@ function verPendientes(datos, decir) {
 }
 
 const HECHO = {
-  sin_objecion: 'pasó', solo_registrada: 'pasó (observando)', pasada_con_aprobacion: 'pasó, aprobada', en_cola: 'en espera',
+  sin_objecion: 'pasó', solo_registrada: 'pasó', /* de versiones anteriores */ pasada_con_aprobacion: 'pasó, aprobada', en_cola: 'en espera',
   cola_llena: 'negada, cola llena', bloqueada: 'BLOQUEADA', rechazada: 'negada por ti',
 };
 const TIPO = { aprobacion: 'la aprobaste', rechazo: 'la negaste', ejecutada: 'terminó', ajustes: 'cambio de ajustes' };
@@ -120,8 +114,7 @@ async function principal(argv, opciones = {}) {
   const [pedida, carpeta, extraPedido] = argv;
   const orden = Object.hasOwn(EN_INGLES, pedida ?? '') ? EN_INGLES[pedida] : pedida;
   const extra = Object.hasOwn(EXTRA_EN_INGLES, extraPedido ?? '') ? EXTRA_EN_INGLES[extraPedido] : extraPedido;
-  if (!Object.hasOwn(FORMA, orden ?? '') || !FORMA[orden].includes(argv.length) || (orden === 'reglas' && extra !== 'aceptar')
-    || (orden === 'modo' && !['controlar', 'observar'].includes(extra))) {
+  if (!Object.hasOwn(FORMA, orden ?? '') || !FORMA[orden].includes(argv.length) || (orden === 'reglas' && extra !== 'aceptar')) {
     decir(AYUDA);
     return 1;
   }
@@ -161,7 +154,7 @@ async function principal(argv, opciones = {}) {
       if (llave.leer(datos)) firmante = await abrirLlave();
       else {
         if (fs.existsSync(llave.archivo(datos))) throw c.fallo('alterado', `${llave.archivo(datos)} está dañado. Mira «Si olvidas la frase» en el README.`);
-        decir('Primera vez: elige una frase secreta. La pedirá para aprobar, cambiar de modo o de reglas y desinstalar.');
+        decir('Primera vez: elige una frase secreta. La pedirá para aprobar, cambiar las reglas y desinstalar.');
         decir(`Mínimo ${llave.MINIMO_FRASE} caracteres; mejor varias palabras al azar. No se la digas al agente ni la guardes en un archivo. No se puede recuperar.`);
         const frase = await preguntar('Frase nueva: ');
         if (frase !== await preguntar('Repítela: ')) throw c.fallo('frase', 'No coinciden. No se ha instalado nada.');
@@ -173,9 +166,7 @@ async function principal(argv, opciones = {}) {
       const reglas = cargarReglas(path.join(dir, 'reglas.json'));
       decir(`Instalado en ${c.realODada(carpeta)}. El hook responde.`);
       decir(`Tu llave: ${firmante.huella}. Apúntala: torbyn estado tiene que enseñar siempre la misma.`);
-      decir(reglas.modo === 'observar'
-        ? `${OBSERVANDO} Para que pregunte de verdad: torbyn modo <carpeta> controlar`
-        : 'Modo controlar.');
+      decir('Ya protege: lo que tus reglas no permiten espera tu respuesta. Para responder: torbyn pendientes, y luego torbyn aprobar <código> o torbyn negar <código>.');
       decir(`Reglas: ${path.join(dir, 'reglas.json')}`);
       if (reglasSinComprobar) {
         decir('Atención: proyecto.json no llevaba tu firma y se ha rehecho. Las reglas son las que había: revísalas.');
@@ -201,14 +192,9 @@ async function principal(argv, opciones = {}) {
       return 0;
     }
     const dir = dirInstalado(datos, carpeta);
-    if (orden === 'modo') {
-      cambiarModo(dir, extra, await abrirLlave());
-      decir(extra === 'observar' ? OBSERVANDO : 'Controlando: lo que no esté permitido espera tu aprobación.');
-      return 0;
-    }
     // Se enseña lo que se acepta antes de pedir la frase.
     const r = cargarReglas(path.join(dir, 'reglas.json'));
-    decir(`Vas a aceptar ${path.join(dir, 'reglas.json')}: modo ${r.modo}, ${r.reglas.length} reglas, lo demás ${r.porDefecto}.`);
+    decir(`Vas a aceptar ${path.join(dir, 'reglas.json')}: ${r.reglas.length} reglas, lo demás ${r.porDefecto}.`);
     decirPermisos(r, decir);
     aceptarReglas(dir, await abrirLlave(), r.huella);
     decir('Reglas aceptadas.');

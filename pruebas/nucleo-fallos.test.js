@@ -211,14 +211,14 @@ test('9: pero escribirlos o borrarlos, sí', () => tabla([
   ...PS(['Get-ChildItem .claude\\settings.json | Remove-Item', 'Remove-Item (Get-Item .claude\\settings.json)'], 'bloquear', 'torbyn-propio'),
 ]));
 
-test('10: formas corrientes de borrar el control, bloqueadas también al observar', () => {
+test('10: formas corrientes de borrar el control, bloqueadas', () => {
   const ordenes = ['cp -r plantilla/. .claude 2>/dev/null', 'cp -r plantilla/. .claude >nul', 'git clean -fdx', 'git clean -xdf .',
     'git clean -fdX', 'git stash -u -a', 'git stash push --all -m wip', 'if true; then rm -rf .claude; fi', '! rm -rf .claude',
     'nice rm -rf .claude', 'nice -n 5 rm -rf .claude', 'busybox rm -rf .claude', 'npx rimraf .claude', 'rm -rf .c*', 'rm -rf .*',
     'for x in 1; do rm -rf .claude; done'];
   tabla(B(ordenes, 'bloquear', 'torbyn-propio'));
   tabla(PS(['Remove-Item -Recurse -Force *', 'Remove-Item .cl* -Recurse'], 'bloquear', 'torbyn-propio'));
-  for (const c of ordenes) assert.strictEqual(P.decidir('Bash', { command: c }).tambienObservando, true, c);
+  for (const c of ordenes) assert.strictEqual(P.decidir('Bash', { command: c }).deTorbyn, true, c);
   P.escribir('dist/x.js');
   tabla(B(['rm -rf *', 'rm -rf dist/*', 'rm -rf src/.*', 'git clean -fd', 'git clean -nfdx', 'git clean -fdx dist', 'git stash',
     'git stash -u', 'cp -r .claude copia 2>/dev/null'], 'pedir'));

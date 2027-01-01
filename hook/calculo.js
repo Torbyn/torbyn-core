@@ -6,7 +6,7 @@ const nucleo = require('../nucleo');
 const { resolver } = require('../nucleo/rutas');
 const { detallar } = require('../estado/detalle');
 
-function calculo({ ev, raiz, datos, usuario, reglas, proyectoId, copiable, sinContenido }) {
+function calculo({ ev, raiz, datos, usuario, reglas, proyectoId, copiable }) {
   const r = nucleo.decidir(ev, { raiz, datos, usuario, reglas });
   const h = nucleo.huella(ev, { raiz, proyectoId, usuario });
 
@@ -16,7 +16,7 @@ function calculo({ ev, raiz, datos, usuario, reglas, proyectoId, copiable, sinCo
     const d = resolver(ev.tool_input.file_path ?? ev.tool_input.notebook_path, { cwd: ev.cwd, usuario });
     if (!d.rara) destino = d.abs;
   }
-  const detalle = detallar({ herramienta: ev.tool_name, entrada: ev.tool_input, r, h, destino, sinContenido });
+  const detalle = detallar({ herramienta: ev.tool_name, entrada: ev.tool_input, r, h, destino });
   return { r, h, destino, detalle };
 }
 

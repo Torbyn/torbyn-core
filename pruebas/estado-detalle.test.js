@@ -31,8 +31,8 @@ test('contar: lo mismo que git, comprobado a fuerza bruta', () => {
 function montar() {
   const raiz = util.carpetaTemporal();
   const f = path.join(raiz, 'a.txt');
-  const ver = (herramienta, entrada, r = { decision: 'permitir', regla: 'editar-proyecto' }, extra = {}) => detallar({
-    herramienta, entrada, r, h: { archivos: [], incompleta: null }, destino: entrada.file_path ?? null, ...extra,
+  const ver = (herramienta, entrada, r = { decision: 'permitir', regla: 'editar-proyecto' }) => detallar({
+    herramienta, entrada, r, h: { archivos: [], incompleta: null }, destino: entrada.file_path ?? null,
   });
   return { raiz, f, ver };
 }
@@ -57,7 +57,7 @@ test('lo que no es fiable no se cuenta, y dice por qué', () => {
   assert.match(porque('Edit', { file_path: f, old_string: 'x', new_string: 'y' }), /no está tal cual/); // dos veces: Claude Code lo rechaza
   assert.deepStrictEqual(ver('Edit', { file_path: f, old_string: 'x', new_string: 'y', replace_all: true }).lineas, { anade: 2, quita: 2 });
   assert.match(porque('NotebookEdit', { file_path: f, new_source: 'y' }), /cuaderno/);
-  assert.match(porque('Write', { file_path: f, content: 'a' }, undefined, { sinContenido: true }), /no se revisó/);
+  assert.match(porque('Write', { file_path: f }), /no se revisó/);
   assert.match(porque('Bash', { command: 'node x.js' }), /no ve qué líneas/);
   assert.match(porque('mcp__a__b', {}), /no ve qué líneas/);
   fs.writeFileSync(f, Buffer.from([1, 0, 2]));

@@ -11,7 +11,7 @@ const H = (s) => sha256(String(s));
 const solicitud = (n) => ({
   id: H(`id${n}`), base: H(`base${n}`), sesion: 's1', subagente: null, llamada: `toolu_${n}`, herramienta: 'Bash',
   cwd: 'C:\\x', entrada: { command: 'npm test' }, resumen: 'npm test', regla: 'por-defecto', motivo: 'm',
-  modo: 'controlar', reglasHuella: H('r'), archivos: [], incompleta: null, cambios: [],
+  reglasHuella: H('r'), archivos: [], incompleta: null, cambios: [],
 });
 const reloj = () => { const r = () => r.t; r.t = Date.parse('2030-01-01T10:00:00Z'); return r; };
 const codigo = (c) => (e) => e.codigo === c;

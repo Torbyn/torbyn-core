@@ -7,7 +7,7 @@ Thanks for looking. Torbyn is small and early, so the most useful contributions 
 ## Before you write code
 
 - **A way around the protection?** Do not open an issue. [Report it privately](https://github.com/Torbyn/torbyn-core/security/advisories/new).
-- **A bug or a wrong decision?** Open an issue with the exact action, the mode and the versions. Remove keys, names and paths first.
+- **A bug or a wrong decision?** Open an issue with the exact action and the versions. Remove keys, names and paths first.
 - **A new feature?** Open an issue before the code, so nobody works for nothing.
 
 ## What we accept
