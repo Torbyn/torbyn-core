@@ -57,19 +57,19 @@ function editar(texto, { old_string: viejo, new_string: nuevo, replace_all: toda
 }
 
 function lineasDe(herramienta, e, info, destino) {
-  if (herramienta === 'NotebookEdit') return { porque: 'en un cuaderno no se cuentan líneas' };
-  if (!destino) return { porque: 'no se pudo saber qué archivo es' };
-  if (info && (!info.isFile() || info.size > MAX_BYTES)) return { porque: 'el archivo es demasiado grande para contarlas' };
+  if (herramienta === 'NotebookEdit') return { porque: 'lines are not counted in a notebook' };
+  if (!destino) return { porque: 'could not tell which file it is' };
+  if (info && (!info.isFile() || info.size > MAX_BYTES)) return { porque: 'the file is too large to count them' };
   let antes = '';
   if (info) {
     antes = fs.readFileSync(destino, 'utf8');
-    if (antes.includes('\0')) return { porque: 'no es un archivo de texto' };
+    if (antes.includes('\0')) return { porque: 'it is not a text file' };
     antes = antes.replace(/\r\n/g, '\n');
   }
   let despues = null;
   if (herramienta === 'Write') {
-    if (typeof e.content !== 'string') return { porque: 'no se revisó el contenido' };
-    if (e.content.length > MAX_BYTES) return { porque: 'el contenido es demasiado grande para contarlas' };
+    if (typeof e.content !== 'string') return { porque: 'the content was not checked' };
+    if (e.content.length > MAX_BYTES) return { porque: 'the content is too large to count them' };
     despues = e.content;
   } else {
     const ediciones = herramienta === 'MultiEdit' ? e.edits : [e];
@@ -77,32 +77,32 @@ function lineasDe(herramienta, e, info, destino) {
       despues = antes;
       for (const x of ediciones) despues = despues === null ? null : editar(despues, x ?? {});
     }
-    if (despues === null) return { porque: 'el texto que cambia no está tal cual en el archivo' };
+    if (despues === null) return { porque: 'the text to change is not in the file exactly as given' };
   }
-  return contar(antes, despues) ?? { porque: 'hay demasiados cambios para contarlos' };
+  return contar(antes, despues) ?? { porque: 'there are too many changes to count' };
 }
 
 // ---- ¿Se puede deshacer? si | no | no-se-sabe | no-cambia ----
 function deshacerDe(herramienta, e, r, info, destino) {
   const es = (estado, porque) => ({ estado, porque });
   if (ESCRIBEN.includes(herramienta)) {
-    if (!destino) return es('no-se-sabe', 'No se pudo saber qué archivo es.');
-    if (!info) return es('si', 'El archivo no existe todavía: se deshace borrándolo.');
-    if (!info.isFile()) return es('no-se-sabe', 'El destino no es un archivo corriente.');
-    if (info.size > MAX_COPIA) return es('no', 'El archivo es demasiado grande y Torbyn no guarda copia.');
-    return es('si', 'Torbyn guarda una copia del archivo justo antes de dejar pasar el cambio.');
+    if (!destino) return es('no-se-sabe', 'Could not tell which file it is.');
+    if (!info) return es('si', 'The file does not exist yet: deleting it undoes this.');
+    if (!info.isFile()) return es('no-se-sabe', 'The target is not a regular file.');
+    if (info.size > MAX_COPIA) return es('no', 'The file is too large and Torbyn does not keep a copy.');
+    return es('si', 'Torbyn keeps a copy of the file just before letting the change through.');
   }
-  if (LEEN.includes(herramienta)) return es('no-cambia', 'Solo lee.');
-  if (SIN_ARCHIVOS.includes(herramienta)) return es('no-cambia', 'No toca archivos.');
-  if (herramienta === 'WebFetch' || herramienta === 'WebSearch') return es('no', 'No cambia archivos, pero lo que envía a internet ya no se puede retirar.');
+  if (LEEN.includes(herramienta)) return es('no-cambia', 'It only reads.');
+  if (SIN_ARCHIVOS.includes(herramienta)) return es('no-cambia', 'It does not touch files.');
+  if (herramienta === 'WebFetch' || herramienta === 'WebSearch') return es('no', 'It does not change files, but what it sends to the internet cannot be taken back.');
   if (ORDENES.includes(herramienta)) {
-    if (r.decision === 'permitir' && r.regla === 'ordenes-de-lectura' && SOLO_LEE.test(String(e.command ?? ''))) return es('no-cambia', 'Es una orden de solo lectura.');
-    if (r.regla === 'borrar-o-reescribir') return es('no', 'Torbyn no guarda copia de lo que una orden borra o reescribe. Solo lo recuperarías si lo tienes en otro sitio, por ejemplo en git.');
-    if (r.regla === 'enviar-o-desplegar') return es('no', 'Lo que sale de este equipo ya no se puede retirar desde aquí.');
-    return es('no-se-sabe', 'Torbyn ve la orden, no lo que el programa o el script hace por dentro.');
+    if (r.decision === 'permitir' && r.regla === 'ordenes-de-lectura' && SOLO_LEE.test(String(e.command ?? ''))) return es('no-cambia', 'It is a read-only command.');
+    if (r.regla === 'borrar-o-reescribir') return es('no', 'Torbyn does not keep a copy of what a command deletes or rewrites. You could only recover it if you have it somewhere else, such as in git.');
+    if (r.regla === 'enviar-o-desplegar') return es('no', 'What leaves this computer cannot be taken back from here.');
+    return es('no-se-sabe', 'Torbyn sees the command, not what the program or script does inside.');
   }
-  if (herramienta === 'Agent' || herramienta === 'Task' || herramienta === 'Skill') return es('no-se-sabe', 'Lo que haga después llega a Torbyn como acciones aparte.');
-  return es('no-se-sabe', 'Torbyn no sabe qué hace esta herramienta por dentro.');
+  if (herramienta === 'Agent' || herramienta === 'Task' || herramienta === 'Skill') return es('no-se-sabe', 'Whatever it does next reaches Torbyn as separate actions.');
+  return es('no-se-sabe', 'Torbyn does not know what this tool does inside.');
 }
 
 function archivosDe(herramienta, e, h, info, destino) {
@@ -110,7 +110,7 @@ function archivosDe(herramienta, e, h, info, destino) {
     const rutas = h.archivos ?? [];
     return {
       lista: rutas.slice(0, MAX_RUTAS).map((a) => ({ ruta: visible(a.ruta), hace: 'nombra' })), total: rutas.length,
-      nota: 'Son los que la orden nombra. Si el programa toca otros, Torbyn no lo sabe.',
+      nota: 'These are the ones the command names. If the program touches others, Torbyn does not know.',
     };
   }
   if (ESCRIBEN.includes(herramienta)) {
@@ -120,10 +120,10 @@ function archivosDe(herramienta, e, h, info, destino) {
   if (LEEN.includes(herramienta)) {
     const ruta = e.file_path ?? e.path;
     return typeof ruta === 'string' ? { lista: [{ ruta: visible(ruta), hace: 'lee' }], total: 1, nota: null }
-      : { lista: [], total: 0, nota: 'Busca en la carpeta del proyecto.' };
+      : { lista: [], total: 0, nota: 'It searches the project folder.' };
   }
-  if (SIN_ARCHIVOS.includes(herramienta) || herramienta === 'WebFetch' || herramienta === 'WebSearch') return { lista: [], total: 0, nota: 'No toca archivos.' };
-  return { lista: [], total: null, nota: 'Torbyn no sabe qué archivos toca.' };
+  if (SIN_ARCHIVOS.includes(herramienta) || herramienta === 'WebFetch' || herramienta === 'WebSearch') return { lista: [], total: 0, nota: 'It does not touch files.' };
+  return { lista: [], total: null, nota: 'Torbyn does not know which files it touches.' };
 }
 
 // r: lo que devuelve decidir; h: huella; destino: ruta completa si la herramienta escribe un archivo, o null.
@@ -134,7 +134,7 @@ function detallar({ herramienta, entrada, r, h, destino }) {
     let info = null;
     if (destino) try { info = fs.statSync(destino); } catch (x) { if (x.code !== 'ENOENT') throw x; }
     const deshacer = deshacerDe(herramienta, e, r, info, destino);
-    let lineas = { porque: 'Torbyn no ve qué líneas cambia' };
+    let lineas = { porque: 'Torbyn does not see which lines it changes' };
     if (ESCRIBEN.includes(herramienta)) lineas = lineasDe(herramienta, e, info, destino);
     else if (deshacer.estado === 'no-cambia' || herramienta === 'WebFetch' || herramienta === 'WebSearch') lineas = { nada: true };
     return { archivos: archivosDe(herramienta, e, h, info, destino), incompleta: h.incompleta ?? null, lineas, deshacer };

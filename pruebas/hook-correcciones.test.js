@@ -52,7 +52,7 @@ test('6. si revisar tarda demasiado, niega con motivo antes de los 10 s y lo ano
     assert.strictEqual(r.status, 0, r.stderr);
     const salida = JSON.parse(r.stdout).hookSpecificOutput;
     assert.strictEqual(salida.permissionDecision, 'deny');
-    assert.match(salida.permissionDecisionReason, /tardó demasiado/);
+    assert.match(salida.permissionDecisionReason, /took too long/);
     const [e] = p.eventos();
     assert.strictEqual(e.decision.regla, 'fijo:plazo');
     assert.strictEqual(e.decision.aplicada, 'bloqueada');
@@ -65,7 +65,7 @@ test('6. plazo en PreSkillShellCommand: 2; en la autoprueba: 2 sin anotar', () =
   const correr = (input) => spawnSync(process.execPath, [hook, p.dir], { input, encoding: 'utf8', timeout: 15000 });
   const skill = correr(JSON.stringify(skillReal('pwd', { cwd: p.raiz })));
   assert.strictEqual(skill.status, 2);
-  assert.match(skill.stderr, /tardó demasiado/);
+  assert.match(skill.stderr, /took too long/);
   assert.strictEqual(p.eventos().length, 1);
   const auto = correr(entrada(p, ATASCABLE, { session_id: 'torbyn-autoprueba' }));
   assert.strictEqual(auto.status, 2);
@@ -97,7 +97,7 @@ test('plazo de stdin: sin terminar, 2 antes de los 10 s del hook', async () => {
   const p = montar();
   const r = await conEntrada(p, '{"hook_event_name":"PreToolUse",', null);
   assert.strictEqual(r.codigo, 2);
-  assert.match(r.stderr, /no terminó a tiempo/);
+  assert.match(r.stderr, /did not finish in time/);
   assert.ok(r.ms >= 4000 && r.ms < 10000, `tardó ${r.ms} ms`);
 });
 
@@ -125,10 +125,10 @@ test('7. PostToolUse de más de 2 MB se anota y da la alarma', () => {
   const p = montar();
   const ev = util.evento('Bash', { command: 'npm test' }, { cwd: p.raiz });
   niega(p.otro(ev));
-  pasaConAlarma(p.otro({ ...ev, hook_event_name: 'PostToolUse', tool_response: { stdout: 'x'.repeat(3 * 1024 * 1024) } }), /PESE A TORBYN/);
+  pasaConAlarma(p.otro({ ...ev, hook_event_name: 'PostToolUse', tool_response: { stdout: 'x'.repeat(3 * 1024 * 1024) } }), /DESPITE TORBYN/);
   const [e] = p.eventos();
   assert.strictEqual(e.tipo, 'ejecutada');
-  assert.strictEqual(e.alarma, 'SE EJECUTÓ PESE A TORBYN');
+  assert.strictEqual(e.alarma, 'IT RAN DESPITE TORBYN');
 });
 
 test('7. una entrada de más de 2 MB se niega con 2 y queda anotada', () => {
@@ -159,7 +159,7 @@ test('14. proyecto.json y reglas de otro proyecto no pasan la integridad', () =>
   const a = montar();
   const b = montar({ datos: a.datos });
   for (const f of ['proyecto.json', 'reglas.json']) fs.copyFileSync(path.join(a.dir, f), path.join(b.dir, f));
-  niega(b.bash('npm test'), /cambiados fuera de Torbyn/);
+  niega(b.bash('npm test'), /changed outside Torbyn/);
   assert.strictEqual(b.eventos()[0].proyecto.id, path.basename(b.dir));
 });
 
@@ -180,7 +180,7 @@ test('aprobar en una carpeta no vale en otra', () => {
   fs.mkdirSync(otra);
   niega(p.bash('npm test'));
   p.cola.aprobar(p.cola.listar()[0].id, { canal: 'terminal' });
-  niega(p.bash('npm test', { cwd: otra }), /EN COLA/);
+  niega(p.bash('npm test', { cwd: otra }), /QUEUED/);
   pasa(p.bash('npm test'));
 });
 
@@ -193,7 +193,7 @@ test('si la regla pasa a bloquear después de aprobar, la aprobación no vale', 
   reglas.reglas.push({ id: 'sin-pruebas', decision: 'bloquear', regex: ['^npm test$'] });
   fs.writeFileSync(f, JSON.stringify(reglas));
   util.guardarProyecto(p, { reglasHuella: require('../estado/texto').sha256(fs.readFileSync(f)) });
-  niega(p.bash('npm test'), /BLOQUEADO/);
+  niega(p.bash('npm test'), /BLOCKED/);
   assert.strictEqual(p.eventos()[0].decision.aplicada, 'bloqueada');
 });
 
@@ -219,15 +219,15 @@ test('alarma para cada forma de negar', () => {
     const ev = util.evento('Bash', { command: orden }, { cwd: p.raiz });
     niega(p.otro(ev));
     assert.strictEqual(p.eventos()[0].decision.aplicada, aplicada);
-    pasaConAlarma(p.otro({ ...ev, hook_event_name: 'PostToolUse' }), /PESE A TORBYN/);
-    assert.strictEqual(p.eventos()[0].alarma, 'SE EJECUTÓ PESE A TORBYN', aplicada);
+    pasaConAlarma(p.otro({ ...ev, hook_event_name: 'PostToolUse' }), /DESPITE TORBYN/);
+    assert.strictEqual(p.eventos()[0].alarma, 'IT RAN DESPITE TORBYN', aplicada);
   }
 });
 
 test('PostToolUse con las reglas alteradas avisa y anota', () => {
   const p = montar();
   fs.appendFileSync(path.join(p.dir, 'reglas.json'), ' ');
-  pasaConAlarma(p.otro({ ...util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz }), hook_event_name: 'PostToolUse' }), /control alterado/);
+  pasaConAlarma(p.otro({ ...util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz }), hook_event_name: 'PostToolUse' }), /guard tampered with/);
   assert.strictEqual(p.eventos()[0].tipo, 'ejecutada');
 });
 
@@ -239,8 +239,8 @@ test('PreSkillShellCommand juzga con su cwd', () => {
 });
 
 test('integridad: reglas editadas -> reglas aceptar; proyecto.json o índice -> instalar', () => {
-  const reglasDe = (p) => `torbyn reglas "${p.raiz}" aceptar`;
-  const instalarDe = (p) => `torbyn instalar "${p.raiz}"`;
+  const reglasDe = (p) => `torbyn rules "${p.raiz}" accept`;
+  const instalarDe = (p) => `torbyn install "${p.raiz}"`;
   const tocar = (f) => fs.appendFileSync(f, ' ');
   const casos = [
     ['reglas editadas', (p) => tocar(path.join(p.dir, 'reglas.json')), reglasDe],
@@ -253,14 +253,14 @@ test('integridad: reglas editadas -> reglas aceptar; proyecto.json o índice -> 
     ['raíz cambiada', (p) => {
       const f = path.join(p.dir, 'proyecto.json');
       fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), raiz: 'C:\\x"; calc; "' }));
-    }, () => 'torbyn instalar "<carpeta del proyecto>"'],
+    }, () => 'torbyn install "<project folder>"'],
   ];
   for (const [nombre, romper, orden] of casos) {
     const p = montar();
     romper(p);
     const r = p.bash('pwd');
-    niega(r, /cambiados fuera de Torbyn/);
-    assert.ok(r.motivo.endsWith(`En tu terminal: ${orden(p)}`), `${nombre}: ${r.motivo}`);
+    niega(r, /changed outside Torbyn/);
+    assert.ok(r.motivo.endsWith(`In your terminal: ${orden(p)}`), `${nombre}: ${r.motivo}`);
     const skill = p.otro(skillReal('pwd', { cwd: p.raiz }));
     assert.strictEqual(skill.codigo, 2, nombre);
     assert.ok(skill.stderr.includes(orden(p)), `${nombre}: ${skill.stderr}`);
@@ -276,6 +276,6 @@ test('proyecto.json ilegible: 2 y dice que se reinstale', () => {
     const r = p.bash('pwd');
     assert.strictEqual(r.codigo, 2, String(contenido));
     assert.strictEqual(r.stdout, '');
-    assert.match(r.stderr, /torbyn instalar "<carpeta del proyecto>"/, String(contenido));
+    assert.match(r.stderr, /torbyn install "<project folder>"/, String(contenido));
   }
 });

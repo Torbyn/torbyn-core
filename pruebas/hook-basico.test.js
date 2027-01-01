@@ -46,9 +46,9 @@ test('permitir: salida 0 y nada en stdout', () => {
 test('pedir y bloquear: deny; nunca allow', () => {
   const p = montar();
   const pedir = p.bash('npm test', { agent_id: 'sub1' });
-  niega(pedir, /EN COLA .*No se ha ejecutado/);
+  niega(pedir, /QUEUED .*It did not run/);
   const bloquear = p.bash('cat ~/.ssh/id_rsa');
-  niega(bloquear, /BLOQUEADO/);
+  niega(bloquear, /BLOCKED/);
   for (const r of [pedir, bloquear]) assert.ok(!r.stdout.includes('"allow"'));
   assert.ok(!fs.readFileSync(HOOK, 'utf8').includes("'allow'"));
   assert.deepStrictEqual(p.eventos().map((e) => e.decision.aplicada), ['bloqueada', 'en_cola']);
@@ -61,9 +61,9 @@ test('cada orden en espera avisa a la persona, con el código para decidir', () 
   const p = montar();
   const { aviso } = p.bash('npm test');
   const codigo = p.cola.listar()[0].id.slice(0, 8);
-  assert.strictEqual(aviso, `Torbyn: espera tu decisión. Bash: npm test\nEn tu terminal: torbyn aprobar ${codigo}   o   torbyn negar ${codigo}`);
+  assert.strictEqual(aviso, `Torbyn: waiting for your decision. Bash: npm test\nIn your terminal: torbyn approve ${codigo}   or   torbyn deny ${codigo}`);
   assert.ok(p.bash('npm test').aviso.includes(codigo), 'repetida también');
-  assert.match(p.bash('npm run x').aviso, /\(2 en total\)/);
+  assert.match(p.bash('npm run x').aviso, /\(2 in total\)/);
 });
 
 test('cola llena: se niega y se anota cola_llena', () => {
@@ -71,7 +71,7 @@ test('cola llena: se niega y se anota cola_llena', () => {
   for (let i = 0; i < cola.MAX_PENDIENTES; i++) {
     p.cola.pedir({ id: sha256(`i${i}`), base: sha256(`b${i}`), archivos: [] });
   }
-  niega(p.bash('npm test'), /cola está llena/);
+  niega(p.bash('npm test'), /queue is full/);
   assert.strictEqual(p.eventos()[0].decision.aplicada, 'cola_llena');
 });
 
@@ -83,7 +83,7 @@ test('aprobada pasa una vez', () => {
   const [e] = p.eventos();
   assert.strictEqual(e.decision.aplicada, 'pasada_con_aprobacion');
   assert.strictEqual(e.aprobacion.canal, 'terminal');
-  niega(p.bash('npm test'), /EN COLA/);
+  niega(p.bash('npm test'), /QUEUED/);
   assert.strictEqual(p.cola.listar().length, 1);
 });
 
@@ -93,25 +93,25 @@ test('rechazada: se niega aunque cambien los archivos', () => {
   niega(p.bash('node t.js'));
   p.cola.rechazar(p.cola.listar()[0].id, { canal: 'terminal' });
   p.escribir('t.js', '2');
-  niega(p.bash('node t.js'), /RECHAZÓ/);
+  niega(p.bash('node t.js'), /DENIED/);
   assert.strictEqual(p.eventos()[0].decision.aplicada, 'rechazada');
   assert.strictEqual(p.cola.listar().length, 0);
 });
 
-test('editar un archivo cubierto entre aprobar y reintentar: deny con "cambió X"', () => {
+test('editar un archivo cubierto entre aprobar y reintentar: deny con "X changed"', () => {
   const p = montar();
   p.escribir('t.js', '1');
-  niega(p.bash('node t.js'), /No edites: .*t\.js/);
+  niega(p.bash('node t.js'), /Do not edit: .*t\.js/);
   const vieja = p.cola.listar()[0];
   p.cola.aprobar(vieja.id, { canal: 'terminal' });
   p.escribir('t.js', '2');
-  niega(p.bash('node t.js'), /cambió .*t\.js desde que aprobaste/);
+  niega(p.bash('node t.js'), /t\.js changed since you approved/);
   const [nueva] = p.cola.listar();
   assert.notStrictEqual(nueva.id, vieja.id);
   assert.match(nueva.cambios[0], /t\.js$/);
-  assert.match(nueva.motivo, /cambió/);
+  assert.match(nueva.motivo, /changed since/);
   p.escribir('t.js', '1');
-  niega(p.bash('node t.js'), /EN COLA/); // la aprobación vieja ya no existe
+  niega(p.bash('node t.js'), /QUEUED/); // la aprobación vieja ya no existe
   p.cola.aprobar(p.cola.listar().at(-1).id, { canal: 'terminal' });
   pasa(p.bash('node t.js'));
 });
@@ -119,22 +119,22 @@ test('editar un archivo cubierto entre aprobar y reintentar: deny con "cambió X
 test('escribir en los datos de Torbyn se niega y se avisa a la persona', () => {
   const p = montar();
   const r = p.correr('Write', { file_path: path.join(p.datos, 'x.txt'), content: 'x' });
-  niega(r, /BLOQUEADO/);
-  assert.match(r.aviso, /bloqueado un cambio a Torbyn/);
+  niega(r, /BLOCKED/);
+  assert.match(r.aviso, /blocked a change to Torbyn/);
 });
 
 test('autoprueba: deny, sin evento, sin cola y sin aviso', () => {
   const p = montar();
   for (const orden of ['pwd', 'npm test', 'cat ~/.ssh/id_rsa']) {
     const r = p.bash(orden, { session_id: 'torbyn-autoprueba' });
-    niega(r, /autoprueba correcta/);
+    niega(r, /self-test passed/);
     assert.strictEqual(r.aviso, null);
   }
   assert.strictEqual(p.eventos().length, 0);
   assert.strictEqual(p.cola.listar().length, 0);
   fs.appendFileSync(path.join(p.dir, 'reglas.json'), ' ');
   const r = p.bash('pwd', { session_id: 'torbyn-autoprueba' });
-  niega(r, /cambiados fuera de Torbyn/);
+  niega(r, /changed outside Torbyn/);
   assert.strictEqual(r.aviso, null);
   assert.strictEqual(p.eventos().length, 0);
 });
@@ -144,10 +144,10 @@ test('reglas.json alterado: deny, con la orden para salir', () => {
   const f = path.join(p.dir, 'reglas.json');
   for (const texto of [`${fs.readFileSync(f, 'utf8')} `, '{ roto']) {
     fs.writeFileSync(f, texto);
-    niega(p.bash('pwd'), new RegExp(`torbyn reglas "${p.raiz.replace(/\\/g, '\\\\')}" aceptar`));
+    niega(p.bash('pwd'), new RegExp(`torbyn rules "${p.raiz.replace(/\\/g, '\\\\')}" accept`));
   }
   assert.strictEqual(p.eventos()[0].decision.regla, 'fijo:integridad');
-  assert.match(p.bash('pwd').aviso, /control alterado/);
+  assert.match(p.bash('pwd').aviso, /guard tampered with/);
 });
 
 test('proyecto.json alterado: deny y no se ejecuta un módulo que diga', () => {
@@ -157,7 +157,7 @@ test('proyecto.json alterado: deny y no se ejecuta un módulo que diga', () => {
   const trampa = path.join(p.datos, 'trampa.js');
   fs.writeFileSync(trampa, `require('fs').writeFileSync(${JSON.stringify(path.join(p.datos, 'ejecutado'))}, ''); module.exports = () => {};`);
   fs.writeFileSync(f, JSON.stringify({ ...pj, lanzadorAvisos: trampa }));
-  niega(p.bash('pwd'), /cambiados fuera de Torbyn/);
+  niega(p.bash('pwd'), /changed outside Torbyn/);
   assert.ok(!fs.existsSync(path.join(p.datos, 'ejecutado')));
 });
 
@@ -170,7 +170,7 @@ test('PreSkillShellCommand (formato real): ls 0; npm test 2 y en cola; aprobada 
   const r = skill('npm test');
   assert.strictEqual(r.codigo, 2);
   assert.strictEqual(r.stdout, '');
-  assert.match(r.stderr, /EN COLA/);
+  assert.match(r.stderr, /QUEUED/);
   const [s] = p.cola.listar();
   assert.strictEqual(s.herramienta, 'Bash');
   assert.deepStrictEqual(s.entrada, { command: 'npm test' });
@@ -186,7 +186,7 @@ test('PreSkillShellCommand sin tool_input.command: 2', () => {
   for (const malo of [{ tool_input: undefined }, { tool_input: {} }, { tool_input: { command: 5 } }, { tool_input: undefined, command: 'ls' }]) {
     const r = otro(p, skillReal('ls', { cwd: p.raiz, ...malo }));
     assert.strictEqual(r.codigo, 2, JSON.stringify(malo));
-    assert.match(r.stderr, /sin command/);
+    assert.match(r.stderr, /no command/);
   }
 });
 
@@ -261,10 +261,10 @@ test('PostToolUse y PostToolUseFailure de algo negado anotan alarma', () => {
     niega(otro(p, ev));
     const r = otro(p, { ...ev, hook_event_name: tipo });
     assert.deepStrictEqual([r.codigo, r.decision], [0, null]);
-    assert.match(r.aviso, /SE EJECUTÓ PESE A TORBYN/);
+    assert.match(r.aviso, /IT RAN DESPITE TORBYN/);
     const [e] = p.eventos();
     assert.strictEqual(e.tipo, 'ejecutada');
-    assert.strictEqual(e.alarma, 'SE EJECUTÓ PESE A TORBYN');
+    assert.strictEqual(e.alarma, 'IT RAN DESPITE TORBYN');
 
     pasa(otro(p, { ...ev, hook_event_name: tipo, tool_use_id: 'toolu_otro' }));
     assert.strictEqual(p.eventos()[0].alarma, undefined);
@@ -276,7 +276,7 @@ test('si no se puede anotar: lo que iba a pasar sale 2; lo negado se niega igual
   fs.rmSync(path.join(p.dir, 'eventos'), { recursive: true });
   fs.writeFileSync(path.join(p.dir, 'eventos'), 'no soy una carpeta');
   assert.strictEqual(p.bash('pwd').codigo, 2);
-  niega(p.correr('Write', { file_path: path.join(p.datos, 'x'), content: 'x' }), /BLOQUEADO/);
+  niega(p.correr('Write', { file_path: path.join(p.datos, 'x'), content: 'x' }), /BLOCKED/);
 });
 
 test('sellador roto (en una copia de bin): sale 2 y no pasa nada sin anotar', () => {

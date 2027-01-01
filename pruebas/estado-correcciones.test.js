@@ -126,5 +126,5 @@ test('un archivo de cola renombrado no se lista ni se aprueba', () => {
   fs.renameSync(path.join(dir, 'cola', `${s.id}.json`), path.join(dir, 'cola', `${falso}.json`));
   assert.strictEqual(c.listar().length, 0);
   assert.throws(() => c.aprobar(falso, { canal: 'terminal' }), codigo('no-pendiente'));
-  assert.throws(() => c.consumir(falso), /no corresponde/); // el hook sale con 2
+  assert.throws(() => c.consumir(falso), /does not match/); // el hook sale con 2
 });

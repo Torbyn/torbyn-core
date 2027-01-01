@@ -18,7 +18,7 @@ Esta es la parte abierta: reglas, registro local, línea de órdenes y verificad
 > [!IMPORTANT]
 > **Versión temprana, solo para Windows con Claude Code.** Es una barandilla, no un aislamiento: no te protege de los programas que ya corren con tu cuenta de Windows, ni de lo que haga un programa después de que lo apruebes. Lee antes [los límites](#límites).
 >
-> Para aprobar hace falta una **frase secreta que no se puede recuperar** si la olvidas.
+> Para aprobar hace falta una **frase secreta que no se puede recuperar** si la olvidas. Los mensajes del programa están en inglés; las órdenes también funcionan en español.
 
 **¿Solo quieres comprobar un recibo?** [Ve al verificador](verifier/README.es.md).
 

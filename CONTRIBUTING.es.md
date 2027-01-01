@@ -31,7 +31,7 @@ python verifier/compare.py pruebas/datos/recibos.json.gz   # el de Python; Pytho
 
 Las pruebas usan carpetas temporales y nunca ejecutan las órdenes peligrosas que juzgan.
 
-El código, sus comentarios y los mensajes están en español. Puedes escribir avisos y propuestas en español o en inglés.
+El código y sus comentarios están en español; los mensajes que ve la persona, en inglés. Puedes escribir avisos y propuestas en español o en inglés.
 
 ## Licencia
 

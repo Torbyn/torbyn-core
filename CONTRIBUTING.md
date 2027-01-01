@@ -31,7 +31,7 @@ python verifier/compare.py pruebas/datos/recibos.json.gz   # the Python one; Pyt
 
 The tests use temporary folders and never run the dangerous commands they judge.
 
-The code, its comments and the messages are in Spanish. Issues and pull requests are welcome in English or Spanish.
+The code and its comments are in Spanish; the messages people see are in English. Issues and pull requests are welcome in English or Spanish.
 
 ## License
 

@@ -63,9 +63,9 @@ function cubrir(orden, dialecto, cwd, { raiz, usuario, entorno }) {
     let huella;
     if (st.size > MAX_BYTES) {
       huella = `grande:${st.size}:${st.mtimeMs}`;
-      motivos.add('hay archivos demasiado grandes');
+      motivos.add('some files are too large');
     } else {
-      try { huella = sha256(fs.readFileSync(ruta)); } catch { huella = 'ilegible'; motivos.add('hay archivos ilegibles'); }
+      try { huella = sha256(fs.readFileSync(ruta)); } catch { huella = 'ilegible'; motivos.add('some files cannot be read'); }
     }
     archivos.set(clave, { ruta, sha256: huella });
     return st.size;
@@ -73,20 +73,20 @@ function cubrir(orden, dialecto, cwd, { raiz, usuario, entorno }) {
 
   // En orden de ruta relativa en minúsculas, para que el corte sea siempre el mismo.
   const recorrer = (carpeta) => {
-    if (++presupuesto.carpetas > MAX_CARPETAS) { motivos.add('hay demasiados archivos'); return; }
+    if (++presupuesto.carpetas > MAX_CARPETAS) { motivos.add('too many files'); return; }
     let entradas;
-    try { entradas = fs.readdirSync(carpeta, { withFileTypes: true }); } catch { motivos.add('hay carpetas ilegibles'); return; }
+    try { entradas = fs.readdirSync(carpeta, { withFileTypes: true }); } catch { motivos.add('some folders cannot be read'); return; }
     const clave = (e) => e.name.toLowerCase() + (e.isDirectory() ? '/' : '');
     entradas.sort((x, y) => (clave(x) < clave(y) ? -1 : 1));
     for (const e of entradas) {
       const ruta = path.join(carpeta, e.name);
-      if (e.isSymbolicLink()) motivos.add('hay enlaces que no se siguen');
+      if (e.isSymbolicLink()) motivos.add('some links are not followed');
       else if (e.isDirectory()) {
         if (e.name !== '.git' && e.name !== 'node_modules') recorrer(ruta);
       } else if (e.isFile()) {
         const tam = estado(ruta)?.size ?? 0;
         if (presupuesto.archivos >= MAX_ARCHIVOS || presupuesto.bytes + tam > MAX_BYTES) {
-          motivos.add('hay demasiados archivos');
+          motivos.add('too many files');
           presupuesto.archivos = MAX_ARCHIVOS;
           return;
         }
@@ -97,7 +97,7 @@ function cubrir(orden, dialecto, cwd, { raiz, usuario, entorno }) {
     }
   };
 
-  if (desde.recortada) motivos.add('hay demasiados cambios de carpeta');
+  if (desde.recortada) motivos.add('too many folder changes');
 
   let palabras = 0;
   const vistas = new Set(); // carpeta, palabra y cómo se trata: cada combinación una vez
@@ -107,23 +107,23 @@ function cubrir(orden, dialecto, cwd, { raiz, usuario, entorno }) {
     const programa = baseDe(seg.find((p) => !/^(sudo|env|call|time|nohup|[A-Za-z_]\w*=.*)$/.test(p.v))?.v ?? '');
     const sinCarpetas = cambia || programa === 'git' || NO_RECORRE.has(programa);
     for (const p of seg) {
-      if (++palabras > MAX_PALABRAS) { motivos.add('la orden es demasiado larga'); break; }
+      if (++palabras > MAX_PALABRAS) { motivos.add('the command is too long'); break; }
       for (const w of posibles(p)) {
         if (w.startsWith('-')) continue;
         for (const base of desde) {
           const clave = `${cambia} ${sinCarpetas} ${base}\n${w}`;
           if (vistas.has(clave)) continue;
-          if (vistas.size >= MAX_RUTAS) { motivos.add('la orden es demasiado larga'); break; }
+          if (vistas.size >= MAX_RUTAS) { motivos.add('the command is too long'); break; }
           vistas.add(clave);
           const r = conUsuario(w, base);
           if (!r.abs) continue;
-          if (r.abs.startsWith('\\\\')) { motivos.add('hay rutas de red'); continue; }
+          if (r.abs.startsWith('\\\\')) { motivos.add('there are network paths'); continue; }
           const st = estado(r.abs);
           if (st?.isFile()) { anotar(r.abs); continue; }
           if (!cambia) for (const ext of EXTENSIONES) anotar(r.abs + ext);
           if (st?.isDirectory() && !sinCarpetas) {
             if (dentro(r.abs, raiz)) carpetas.add(r.abs);
-            else motivos.add('hay carpetas fuera del proyecto');
+            else motivos.add('there are folders outside the project');
           }
         }
       }
@@ -143,16 +143,16 @@ function cubrir(orden, dialecto, cwd, { raiz, usuario, entorno }) {
   }
   for (const c of [...carpetas].sort()) recorrer(c);
 
-  if (/\$|%[A-Za-z_]\w*%|<\(/.test(orden) || (dialecto === 'bash' && orden.includes('`'))) motivos.add('usa variables o sustituciones');
-  if (a.segmentos.flat().some((p) => /[*?]/.test(p.v))) motivos.add('usa comodines');
+  if (/\$|%[A-Za-z_]\w*%|<\(/.test(orden) || (dialecto === 'bash' && orden.includes('`'))) motivos.add('it uses variables or substitutions');
+  if (a.segmentos.flat().some((p) => /[*?]/.test(p.v))) motivos.add('it uses wildcards');
   const ctx = { raiz, usuario, entorno: normalizar(entorno), memo: new Map(), repos: new Map() };
   if (a.segmentos.some((seg) => ejecutaCodigo(seg) || sospechoso(seg, dialecto, cwd, desde, ctx))) {
-    motivos.add('ejecuta código que no se ha listado');
+    motivos.add('it runs code that has not been listed');
   }
 
   return {
     archivos: [...archivos.entries()].sort(([x], [y]) => (x < y ? -1 : 1)).map(([, v]) => v),
-    incompleta: motivos.size ? `cobertura incompleta: ${[...motivos].join('; ')}` : null,
+    incompleta: motivos.size ? `incomplete coverage: ${[...motivos].join('; ')}` : null,
   };
 }
 
@@ -168,7 +168,7 @@ function huella(ev, { raiz, proyectoId, usuario, entorno = process.env }) {
   const base = sha256(canonico({ herramienta, entrada, cwd, proyecto: proyectoId, sesion: ev.session_id ?? null }));
   const orden = ORDENES.includes(herramienta) && typeof entrada?.command === 'string' ? entrada.command : null;
   // De una herramienta MCP no se sabe qué archivos usa ni qué ejecuta.
-  const sinMirar = herramienta.startsWith('mcp__') ? 'cobertura incompleta: no se comprueba lo que hace una herramienta MCP' : null;
+  const sinMirar = herramienta.startsWith('mcp__') ? 'incomplete coverage: what an MCP tool does is not checked' : null;
   const { archivos, incompleta } = orden
     ? cubrir(orden, dialectoDe(herramienta), cwd, { raiz, usuario, entorno })
     : { archivos: [], incompleta: sinMirar };

@@ -41,11 +41,11 @@ test('escribir y editar: crea o cambia, líneas y copia', () => {
   const { f, ver } = montar();
   const nuevo = ver('Write', { file_path: f, content: '1\n2\n3\n' });
   assert.deepStrictEqual([nuevo.archivos.lista[0].hace, nuevo.lineas, nuevo.deshacer.estado], ['crea', { anade: 3, quita: 0 }, 'si']);
-  assert.match(nuevo.deshacer.porque, /no existe todavía/);
+  assert.match(nuevo.deshacer.porque, /does not exist yet/);
   fs.writeFileSync(f, '1\r\n2\r\n3\r\n');
   const cambia = ver('Edit', { file_path: f, old_string: '2\n', new_string: 'dos\ndos y medio\n' });
   assert.deepStrictEqual([cambia.archivos.lista[0].hace, cambia.lineas], ['cambia', { anade: 2, quita: 1 }]);
-  assert.match(cambia.deshacer.porque, /guarda una copia/);
+  assert.match(cambia.deshacer.porque, /keeps a copy/);
   assert.deepStrictEqual(ver('MultiEdit', { file_path: f, edits: [{ old_string: '1', new_string: 'uno' }, { old_string: 'uno', new_string: 'UNO' }] }).lineas, { anade: 1, quita: 1 });
 });
 
@@ -53,17 +53,17 @@ test('lo que no es fiable no se cuenta, y dice por qué', () => {
   const { f, ver } = montar();
   fs.writeFileSync(f, 'x\nx\n');
   const porque = (...a) => ver(...a).lineas.porque;
-  assert.match(porque('Edit', { file_path: f, old_string: 'no está', new_string: 'y' }), /no está tal cual/);
-  assert.match(porque('Edit', { file_path: f, old_string: 'x', new_string: 'y' }), /no está tal cual/); // dos veces: Claude Code lo rechaza
+  assert.match(porque('Edit', { file_path: f, old_string: 'no está', new_string: 'y' }), /not in the file exactly/);
+  assert.match(porque('Edit', { file_path: f, old_string: 'x', new_string: 'y' }), /not in the file exactly/); // dos veces: Claude Code lo rechaza
   assert.deepStrictEqual(ver('Edit', { file_path: f, old_string: 'x', new_string: 'y', replace_all: true }).lineas, { anade: 2, quita: 2 });
-  assert.match(porque('NotebookEdit', { file_path: f, new_source: 'y' }), /cuaderno/);
-  assert.match(porque('Write', { file_path: f }), /no se revisó/);
-  assert.match(porque('Bash', { command: 'node x.js' }), /no ve qué líneas/);
-  assert.match(porque('mcp__a__b', {}), /no ve qué líneas/);
+  assert.match(porque('NotebookEdit', { file_path: f, new_source: 'y' }), /notebook/);
+  assert.match(porque('Write', { file_path: f }), /was not checked/);
+  assert.match(porque('Bash', { command: 'node x.js' }), /does not see which lines/);
+  assert.match(porque('mcp__a__b', {}), /does not see which lines/);
   fs.writeFileSync(f, Buffer.from([1, 0, 2]));
-  assert.match(porque('Write', { file_path: f, content: 'a' }), /no es un archivo de texto/);
+  assert.match(porque('Write', { file_path: f, content: 'a' }), /not a text file/);
   fs.writeFileSync(f, 'a'.repeat(1024 * 1024 + 1));
-  assert.match(porque('Write', { file_path: f, content: 'a' }), /demasiado grande/);
+  assert.match(porque('Write', { file_path: f, content: 'a' }), /too large/);
 });
 
 test('deshacer: solo dice sí cuando es verdad', () => {
@@ -97,5 +97,5 @@ test('el hook lo anota en el evento y en la cola, con la copia, y sin guardar el
   const [s] = util.abrirCola(p.dir).listar();
   assert.deepStrictEqual(s.detalle.archivos.lista.map((a) => a.ruta), [path.join(p.raiz, 't.js')]);
   assert.strictEqual(s.detalle.deshacer.estado, 'no-se-sabe');
-  assert.match(s.detalle.incompleta, /no se ha listado/);
+  assert.match(s.detalle.incompleta, /has not been listed/);
 });

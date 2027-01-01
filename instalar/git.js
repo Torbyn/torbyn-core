@@ -25,13 +25,13 @@ function abrir(raiz) {
   // Nunca un git que venga del proyecto.
   const delEquipo = String(process.env.PATH ?? '').split(';').filter((d) => !dentro(c.realODada(d.replace(/"/g, '').trim() || raiz), raiz));
   const programa = c.buscarEnPath(['git.exe'], delEquipo.join(';'));
-  if (!programa) throw new Error('no encuentro git en el PATH');
+  if (!programa) throw new Error('could not find git in PATH');
   // Sin GIT_NO_LAZY_FETCH, a un clon parcial podría faltarle algo y git lo pediría con el programa que diga el proyecto.
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !DE_OTRO.test(k))), GIT_NO_LAZY_FETCH: '1' };
   // Devuelve [código, texto]; un código que no esté en `valen` es un error.
   const git = (args, valen = [0]) => {
     const r = cp.spawnSync(programa, ['-C', raiz, '-c', 'core.fsmonitor=false', ...args], { env, encoding: 'utf8', timeout: 10000, windowsHide: true });
-    if (!valen.includes(r.status)) throw new Error(String(r.stderr || r.error?.message || `salida ${r.status}`).trim().split('\n')[0]);
+    if (!valen.includes(r.status)) throw new Error(String(r.stderr || r.error?.message || `exit ${r.status}`).trim().split('\n')[0]);
     return [r.status, r.stdout];
   };
   const [prefijo, exclude] = git(['rev-parse', '--show-prefix', '--git-path', 'info/exclude'])[1].split(/\r?\n/);
@@ -49,15 +49,15 @@ function quitarBloque({ exclude, bloque }) {
 function enOtraRama(repo) {
   try {
     if (!repo.git(['rev-list', '--all', '-1', '--', LOCAL])[1]) return null;
-    return `alguna rama o commit de este repositorio trae ${LOCAL}: al cambiar a ella, git lo pisa sin avisar y Torbyn deja de proteger. Vuelve a instalar después, o quítalo de esa rama.`;
-  } catch { return `no se ha podido mirar si otra rama trae ${LOCAL}: si la hay, al cambiar a ella Torbyn deja de proteger.`; }
+    return `some branch or commit of this repository contains ${LOCAL}: when you switch to it, git overwrites the file without warning and Torbyn stops protecting. Install again afterwards, or remove it from that branch.`;
+  } catch { return `could not check whether another branch contains ${LOCAL}: if one does, Torbyn stops protecting when you switch to it.`; }
 }
 
 // Problema si git, hoy, no ignora los ajustes; null si los ignora, no hay repositorio o no se puede saber.
 function sinIgnorar(raiz) {
   try {
     if (!hayRepo(raiz) || abrir(raiz).git(['check-ignore', '-q', '--', LOCAL], [0, 1])[0] === 0) return null;
-    return `git no ignora ${path.join(raiz, LOCAL)}: git stash -u o git clean pueden quitar el control. Vuelve a instalar para arreglarlo.`;
+    return `git does not ignore ${path.join(raiz, LOCAL)}: git stash -u or git clean can remove the guard. Install again to fix it.`;
   } catch { return null; }
 }
 
@@ -65,7 +65,7 @@ function sinIgnorar(raiz) {
 function ignorar(raiz) {
   const mal = (porQue) => ({
     anadido: null,
-    aviso: `git no ignora ${LOCAL} o no se ha podido saber (${porQue}). git stash -u o git clean pueden quitar el control, y si lo subes, quien clone el proyecto quedará bloqueado. Haz que git lo ignore.`,
+    aviso: `git does not ignore ${LOCAL}, or it could not be checked (${porQue}). git stash -u or git clean can remove the guard, and if you commit the file, anyone who clones the project will be blocked. Make git ignore it.`,
   });
   try {
     if (!hayRepo(raiz)) return { anadido: null, aviso: null };
@@ -78,13 +78,13 @@ function ignorar(raiz) {
     const origen = quien()?.[1] ?? '';
     const pasajero = !path.isAbsolute(origen) && path.posix.basename(origen) === '.gitignore';
     if (ignorado() && (!pasajero || c.leerBytes(repo.exclude)?.includes(repo.bloque))) return hecho(null);
-    if (repo.git(['ls-files', '--', LOCAL])[1]) return mal('ya está en el repositorio: sácalo con git rm --cached');
+    if (repo.git(['ls-files', '--', LOCAL])[1]) return mal('it is already in the repository: take it out with git rm --cached');
     const antes = c.leerBytes(repo.exclude) ?? Buffer.alloc(0);
     const salto = antes.length && antes.at(-1) !== 10 ? '\n' : '';
     c.escribir(repo.exclude, Buffer.concat([antes, Buffer.from(salto), repo.bloque]));
     if (ignorado()) return hecho(repo.exclude);
     quitarBloque(repo);
-    return mal('un .gitignore del proyecto dice lo contrario');
+    return mal('a .gitignore in the project says otherwise');
   } catch (e) {
     return mal(e.message);
   }
@@ -100,7 +100,7 @@ function dejarDeIgnorar(raiz, usaTorbyn) {
     if (!arboles.some((a) => usaTorbyn(path.join(a, repo.prefijo, LOCAL)))) quitarBloque(repo);
     return null;
   } catch (e) {
-    return `No se ha podido mirar info\\exclude de git (${e.message}). Si Torbyn añadió ahí una línea, puedes borrarla.`;
+    return `Could not check git info\\exclude (${e.message}). If Torbyn added a line there, you can delete it.`;
   }
 }
 

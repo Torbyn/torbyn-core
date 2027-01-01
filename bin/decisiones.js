@@ -46,10 +46,10 @@ function pendientes(datos) {
 
 // La única pendiente cuyo código empieza así, o lanza.
 function buscar(datos, codigo) {
-  if (!/^[0-9a-f]{4,64}$/i.test(codigo)) throw c.fallo('codigo', 'El código son las letras y números que salen en: torbyn pendientes');
+  if (!/^[0-9a-f]{4,64}$/i.test(codigo)) throw c.fallo('codigo', 'The code is the letters and numbers shown by: torbyn pending');
   const hay = pendientes(datos).filter((p) => p.s.id.startsWith(codigo.toLowerCase()));
-  if (!hay.length) throw c.fallo('no-pendiente', `No hay nada pendiente con el código ${codigo}. Míralo con: torbyn pendientes`);
-  if (hay.length > 1) throw c.fallo('codigo', `Hay ${hay.length} pendientes que empiezan por ${codigo}. Escribe más letras: ${hay.map((p) => p.s.id.slice(0, 16)).join(', ')}`);
+  if (!hay.length) throw c.fallo('no-pendiente', `Nothing is waiting with code ${codigo}. Check with: torbyn pending`);
+  if (hay.length > 1) throw c.fallo('codigo', `${hay.length} waiting actions start with ${codigo}. Type more letters: ${hay.map((p) => p.s.id.slice(0, 16)).join(', ')}`);
   return hay[0];
 }
 
@@ -63,18 +63,18 @@ function ficha({ nombre, s }) {
   ].join('\n');
   const recortado = entero.slice(0, MAX_TEXTO);
   const lineas = [
-    `Código:     ${corto(s.id)}`,
-    `Proyecto:   ${visible(nombre)}`,
-    `Carpeta:    ${visible(s.cwd)}`,
-    ...(s.subagente ? [`Subagente:  ${visible(s.subagente)}`] : []),
-    `Pide usar:  ${visible(s.herramienta)}`,
+    `Code:       ${corto(s.id)}`,
+    `Project:    ${visible(nombre)}`,
+    `Folder:     ${visible(s.cwd)}`,
+    ...(s.subagente ? [`Subagent:   ${visible(s.subagente)}`] : []),
+    `Wants:      ${visible(s.herramienta)}`,
     ...recortado.replace(/\r\n/g, '\n').split('\n').map((l) => `  | ${visible(l)}`),
   ];
-  if (entero.length > MAX_TEXTO) lineas.push(`ATENCIÓN: faltan ${entero.length - MAX_TEXTO} letras por enseñar. Vas a aprobar también lo que no ves.`);
-  lineas.push(`Por qué:    ${visible(s.motivo)}`);
-  if (s.archivos?.length) lineas.push(`Archivos:   ${s.archivos.slice(0, 20).map((a) => visible(a.ruta)).join(', ')}${s.archivos.length > 20 ? ` y ${s.archivos.length - 20} más` : ''}`);
-  if (s.incompleta) lineas.push(`Atención:   ${visible(s.incompleta)}`);
-  if (s.detalle?.deshacer) lineas.push(`Deshacer:   ${visible(s.detalle.deshacer.porque)}`);
+  if (entero.length > MAX_TEXTO) lineas.push(`WARNING: ${entero.length - MAX_TEXTO} more characters are not shown. You would also be approving what you cannot see.`);
+  lineas.push(`Why:        ${visible(s.motivo)}`);
+  if (s.archivos?.length) lineas.push(`Files:      ${s.archivos.slice(0, 20).map((a) => visible(a.ruta)).join(', ')}${s.archivos.length > 20 ? ` and ${s.archivos.length - 20} more` : ''}`);
+  if (s.incompleta) lineas.push(`Warning:    ${visible(s.incompleta)}`);
+  if (s.detalle?.deshacer) lineas.push(`Undo:       ${visible(s.detalle.deshacer.porque)}`);
   return lineas;
 }
 
@@ -84,7 +84,7 @@ function aprobar(dir, sid, firmante) {
   const s = q.listar().find((x) => x.id === sid);
   if (s) {
     const { proyecto, intacto } = c.leerProyecto(dir);
-    if (!intacto) throw c.fallo('alterado', 'proyecto.json cambió fuera de Torbyn. Vuelve a instalar antes de aprobar nada.');
+    if (!intacto) throw c.fallo('alterado', 'proyecto.json was changed outside Torbyn. Install again before approving anything.');
     const h = nucleo.huella(
       { tool_name: s.herramienta, tool_input: s.entrada, cwd: s.cwd, session_id: s.sesion, agent_id: s.subagente },
       { raiz: proyecto.raiz, proyectoId: proyecto.id, usuario: proyecto.usuario },

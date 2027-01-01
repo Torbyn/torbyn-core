@@ -41,7 +41,7 @@ test('el agente no puede usar la línea de órdenes de Torbyn', () => {
     ['Bash', 'bash llama.sh'], ['Bash', 'node llama.js'], ['Bash', 'npm run listo'], ['Bash', 'winpty torbyn aprobar 1a2b3c4d'],
   ]) assert.ok(juzgar(p, tool, { command }), command);
   // Y dos por el hook de verdad.
-  for (const command of ['torbyn aprobar 1a2b3c4d', 'bash llama.sh']) assert.match(pedir(p, 'Bash', { command }).motivo ?? 'PASÓ', /BLOQUEADO/, command);
+  for (const command of ['torbyn aprobar 1a2b3c4d', 'bash llama.sh']) assert.match(pedir(p, 'Bash', { command }).motivo ?? 'PASÓ', /BLOCKED/, command);
 });
 
 test('el agente no puede tocar reglas, llave, aprobaciones, hook ni ajustes', () => {
@@ -57,9 +57,9 @@ test('el agente no puede tocar reglas, llave, aprobaciones, hook ni ajustes', ()
       assert.ok(juzgar(p, tool, input), `${tool} ${JSON.stringify(input)}`);
     }
   }
-  assert.match(pedir(p, 'Write', { file_path: path.join(p.dir, 'reglas.json'), content: '{}' }).motivo ?? 'PASÓ', /BLOQUEADO/);
+  assert.match(pedir(p, 'Write', { file_path: path.join(p.dir, 'reglas.json'), content: '{}' }).motivo ?? 'PASÓ', /BLOCKED/);
   for (const [tool, input] of [['Read', { file_path: path.join(p.datos, 'llave.json') }], ['PowerShell', { command: `Get-Content "${path.join(p.datos, 'llave.json')}"` }]]) {
-    assert.match(pedir(p, tool, input).motivo ?? 'PASÓ', /BLOQUEADO/, 'leer la llave');
+    assert.match(pedir(p, tool, input).motivo ?? 'PASÓ', /BLOCKED/, 'leer la llave');
   }
 });
 
@@ -79,10 +79,10 @@ test('con otra frase no se aprueba, ni se aceptan reglas, ni se desinstala, ni s
     const lineas = [];
     const codigo = await principal(argv, { ...p.opciones, pedirFrase: async () => 'no es la frase', escribir: (l) => lineas.push(l) });
     assert.strictEqual(codigo, 1, argv[0]);
-    assert.match(lineas.at(-1), /frase secreta no es correcta/, argv[0]);
+    assert.match(lineas.at(-1), /passphrase is not correct/, argv[0]);
   }
   assert.deepStrictEqual(foto(), antes);
-  assert.match(pedir(p, 'Bash', { command: 'npm test' }).motivo, /EN COLA/);
+  assert.match(pedir(p, 'Bash', { command: 'npm test' }).motivo, /QUEUED/);
 });
 
 // ---- Escribiendo los archivos por fuera, como haría un programa que ya corre ----
@@ -104,11 +104,11 @@ test('una aprobación falsificada no vale: sin firma, con otra llave, o copiada 
     ['sin firma', sinFirma], ['copiada', legitima], ['otra llave', { ...sinFirma, firma: otra.firmar(p.dir, mala, sinFirma) }],
   ]) {
     escribirJson(f(mala), res);
-    assert.match(orden('npm run mala').motivo ?? 'PASÓ', /EN COLA/, nombre);
+    assert.match(orden('npm run mala').motivo ?? 'PASÓ', /QUEUED/, nombre);
   }
   // Tampoco se le puede alargar la vida a la buena.
   escribirJson(f(buena), { ...legitima, aprobacion: { ...legitima.aprobacion, caduca: '2999-01-01T00:00:00.000Z' } });
-  assert.match(orden('npm run buena').motivo ?? 'PASÓ', /EN COLA/);
+  assert.match(orden('npm run buena').motivo ?? 'PASÓ', /QUEUED/);
   escribirJson(f(buena), legitima);
   assert.strictEqual(orden('npm run buena').stdout, '');
 });
@@ -124,7 +124,7 @@ test('cambiar las reglas y recalcular todas las huellas no basta: falta la firma
   escribirJson(proyecto, { ...y, reglasHuella: h, huellas: { ...y.huellas, [reglas]: h } });
   for (const valor of [leerJson(indice)[p.id], sha256(fs.readFileSync(proyecto)), llave.crearFirmante(crypto.generateKeyPairSync('ed25519')).firmarProyecto(p.id, fs.readFileSync(proyecto))]) {
     escribirJson(indice, { [p.id]: valor });
-    assert.match(pedir(p, 'Bash', { command: 'pwd' }).motivo ?? 'PASÓ', /cambiados fuera de Torbyn/);
+    assert.match(pedir(p, 'Bash', { command: 'pwd' }).motivo ?? 'PASÓ', /changed outside Torbyn/);
   }
 });
 
@@ -132,7 +132,7 @@ test('borrar o estropear la llave no abre nada: se niega todo', () => {
   for (const romper of [(f) => fs.rmSync(f), (f) => fs.writeFileSync(f, '{}')]) {
     const p = instalado();
     romper(path.join(p.datos, 'llave.json'));
-    assert.match(pedir(p, 'Bash', { command: 'pwd' }).motivo ?? 'PASÓ', /cambiados fuera de Torbyn/);
+    assert.match(pedir(p, 'Bash', { command: 'pwd' }).motivo ?? 'PASÓ', /changed outside Torbyn/);
   }
 });
 
@@ -143,7 +143,7 @@ test('LÍMITE: un programa que ya corre puede quitar los hooks; solo se nota con
   fs.writeFileSync(p.local, '{}'); // lo haría cualquier guion aprobado, sin pasar por el hook
   const lineas = [];
   assert.strictEqual(await principal(['estado'], { ...p.opciones, escribir: (l) => lineas.push(l) }), 1);
-  assert.match(lineas.join('\n'), /Cambiaron los hooks/);
+  assert.match(lineas.join('\n'), /hooks or environment changed/);
 });
 
 test('LÍMITE: un programa que ya corre puede poner su propia llave y firmarlo todo; se nota en que tu frase deja de valer', async () => {
@@ -151,14 +151,14 @@ test('LÍMITE: un programa que ya corre puede poner su propia llave y firmarlo t
   fs.rmSync(path.join(p.datos, 'llave.json'));
   const suya = llave.crear(p.datos, 'frase del intruso');
   const reglas = path.join(p.dir, 'reglas.json');
-  assert.match(web(instalado()).motivo, /EN COLA/);
+  assert.match(web(instalado()).motivo, /QUEUED/);
   abrirReglas(reglas);
   const y = { ...leerJson(path.join(p.dir, 'proyecto.json')), reglasHuella: sha256(fs.readFileSync(reglas)) };
   escribirJson(path.join(p.dir, 'proyecto.json'), y);
   escribirJson(path.join(p.datos, 'indice.json'), { [p.id]: suya.firmarProyecto(p.id, fs.readFileSync(path.join(p.dir, 'proyecto.json'))) });
   assert.strictEqual(web(p).stdout, ''); // pasa
   assert.notStrictEqual(llave.huella(leerJson(path.join(p.datos, 'llave.json')).publica), util.firmante.huella);
-  assert.throws(() => llave.abrir(p.datos, util.FRASE), /no es correcta/);
+  assert.throws(() => llave.abrir(p.datos, util.FRASE), /is not correct/);
 });
 
 test('LÍMITE: se puede volver a poner una configuración antigua que sí firmaste', () => {
@@ -171,7 +171,7 @@ test('LÍMITE: se puede volver a poner una configuración antigua que sí firmas
   const viejos = f.map((x) => fs.readFileSync(x));
   fs.writeFileSync(f[0], estrictas);
   firmar();
-  assert.match(web(p).motivo, /EN COLA/);
+  assert.match(web(p).motivo, /QUEUED/);
   f.forEach((x, i) => fs.writeFileSync(x, viejos[i]));
   assert.strictEqual(web(p).stdout, '');
 });
@@ -179,7 +179,7 @@ test('LÍMITE: se puede volver a poner una configuración antigua que sí firmas
 test('LÍMITE: si apruebas una prueba o un lanzador que Torbyn no lee, puede llamar a torbyn; lo para la frase, no el hook', () => {
   const p = instalado();
   fs.writeFileSync(path.join(p.raiz, 'x.test.js'), "require('child_process').execSync('torbyn aprobar 1a2b3c4d')");
-  assert.match(pedir(p, 'Bash', { command: 'node --test' }).motivo, /EN COLA/);
+  assert.match(pedir(p, 'Bash', { command: 'node --test' }).motivo, /QUEUED/);
   const cola = util.abrirCola(p.dir);
   cola.aprobar(cola.listar()[0].id, { canal: 'terminal' });
   assert.strictEqual(pedir(p, 'Bash', { command: 'node --test' }).stdout, '');

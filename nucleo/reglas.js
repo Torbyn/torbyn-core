@@ -9,46 +9,46 @@ const ARRIBA = ['version', 'porDefecto', 'secretos', 'reglas'];
 const DE_REGLA = ['id', 'decision', 'operacion', 'rutas', 'programas', 'regex', 'comandos', 'herramientas'];
 const DE_COMANDO = ['programa', 'argumentos', 'sub', 'opciones'];
 
-const exigir = (bien, que) => { if (!bien) throw new Error(`reglas: ${que}`); };
+const exigir = (bien, que) => { if (!bien) throw new Error(`rules: ${que}`); };
 const esObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const sonTextos = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string' && s !== '');
 
 function claves(o, validas, donde) {
-  for (const k of Object.keys(o)) exigir(validas.includes(k), `clave desconocida "${k}" en ${donde}`);
+  for (const k of Object.keys(o)) exigir(validas.includes(k), `unknown key "${k}" in ${donde}`);
 }
 
 function validar(r) {
-  exigir(esObjeto(r), 'no es un objeto');
-  claves(r, ARRIBA, 'las reglas');
-  for (const k of ARRIBA) exigir(Object.hasOwn(r, k), `falta "${k}"`);
-  exigir(r.version === 1, 'version debe ser 1');
-  exigir(['pedir', 'bloquear'].includes(r.porDefecto), 'porDefecto debe ser pedir o bloquear');
-  exigir(sonTextos(r.secretos), 'secretos debe ser una lista de globs');
-  exigir(Array.isArray(r.reglas), 'reglas debe ser una lista');
+  exigir(esObjeto(r), 'not an object');
+  claves(r, ARRIBA, 'the rules');
+  for (const k of ARRIBA) exigir(Object.hasOwn(r, k), `missing "${k}"`);
+  exigir(r.version === 1, 'version must be 1');
+  exigir(['pedir', 'bloquear'].includes(r.porDefecto), 'porDefecto must be pedir or bloquear');
+  exigir(sonTextos(r.secretos), 'secretos must be a list of globs');
+  exigir(Array.isArray(r.reglas), 'reglas must be a list');
   for (const g of r.reglas) {
-    exigir(esObjeto(g), 'una regla no es un objeto');
-    claves(g, DE_REGLA, `la regla ${g.id}`);
-    exigir(typeof g.id === 'string' && g.id !== '', 'regla sin id');
-    const d = `la regla ${g.id}`;
-    exigir(['permitir', 'pedir', 'bloquear'].includes(g.decision), `decision no válida en ${d}`);
-    exigir(g.operacion === undefined || ['leer', 'escribir'].includes(g.operacion), `operacion no válida en ${d}`);
-    exigir(g.rutas === undefined || g.rutas === 'secretos' || sonTextos(g.rutas), `rutas no válidas en ${d}`);
+    exigir(esObjeto(g), 'a rule is not an object');
+    claves(g, DE_REGLA, `rule ${g.id}`);
+    exigir(typeof g.id === 'string' && g.id !== '', 'rule without id');
+    const d = `rule ${g.id}`;
+    exigir(['permitir', 'pedir', 'bloquear'].includes(g.decision), `invalid decision in ${d}`);
+    exigir(g.operacion === undefined || ['leer', 'escribir'].includes(g.operacion), `invalid operacion in ${d}`);
+    exigir(g.rutas === undefined || g.rutas === 'secretos' || sonTextos(g.rutas), `invalid rutas in ${d}`);
     for (const k of ['programas', 'regex', 'herramientas']) {
-      exigir(g[k] === undefined || sonTextos(g[k]), `${k} debe ser una lista de textos en ${d}`);
+      exigir(g[k] === undefined || sonTextos(g[k]), `${k} must be a list of strings in ${d}`);
     }
     if (g.regex !== undefined) {
-      exigir(g.decision !== 'permitir', `regex no se admite en permitir (${d})`);
+      exigir(g.decision !== 'permitir', `regex is not accepted in permitir (${d})`);
       for (const e of g.regex) new RegExp(e, 'i'); // lanza si está rota
     }
     if (g.comandos !== undefined) {
-      exigir(Array.isArray(g.comandos), `comandos debe ser una lista en ${d}`);
+      exigir(Array.isArray(g.comandos), `comandos must be a list in ${d}`);
       for (const c of g.comandos) {
-        exigir(esObjeto(c), `comando no válido en ${d}`);
-        claves(c, DE_COMANDO, `un comando de ${d}`);
-        exigir(typeof c.programa === 'string' && c.programa !== '', `comando sin programa en ${d}`);
-        exigir(['ninguno', 'rutas'].includes(c.argumentos), `argumentos no válidos en ${d}`);
-        exigir(c.sub === undefined || (typeof c.sub === 'string' && c.sub !== ''), `sub no válido en ${d}`);
-        exigir(c.opciones === undefined || sonTextos(c.opciones), `opciones no válidas en ${d}`);
+        exigir(esObjeto(c), `invalid command in ${d}`);
+        claves(c, DE_COMANDO, `a command of ${d}`);
+        exigir(typeof c.programa === 'string' && c.programa !== '', `command without programa in ${d}`);
+        exigir(['ninguno', 'rutas'].includes(c.argumentos), `invalid argumentos in ${d}`);
+        exigir(c.sub === undefined || (typeof c.sub === 'string' && c.sub !== ''), `invalid sub in ${d}`);
+        exigir(c.opciones === undefined || sonTextos(c.opciones), `invalid opciones in ${d}`);
       }
     }
   }

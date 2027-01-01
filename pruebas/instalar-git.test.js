@@ -104,16 +104,16 @@ test('si no se puede ignorar, avisa y no deja nada puesto', async () => {
     const antes = fs.readFileSync(p.exclude);
     const r = (await correr(p, 'instalar', p.raiz));
     assert.strictEqual(r.codigo, 0);
-    assert.match(r.texto, /Atención: .*git/);
+    assert.match(r.texto, /Warning: .*git/);
     assert.deepStrictEqual(fs.readFileSync(p.exclude), antes);
   }
   const roto = preparar();
   fs.writeFileSync(path.join(roto.raiz, '.git'), 'gitdir: C:/no/existe\n');
-  assert.match((await correr(roto, 'instalar', roto.raiz)).texto, /Atención: .*git/);
+  assert.match((await correr(roto, 'instalar', roto.raiz)).texto, /Warning: .*git/);
   const sinGit = conRepo();
   const { PATH } = process.env;
   process.env.PATH = 'C:\\no-existe';
-  try { assert.match((await correr(sinGit, 'instalar', sinGit.raiz)).texto, /Atención: .*git/); } finally { process.env.PATH = PATH; }
+  try { assert.match((await correr(sinGit, 'instalar', sinGit.raiz)).texto, /Warning: .*git/); } finally { process.env.PATH = PATH; }
 });
 
 
@@ -135,7 +135,7 @@ test('que lo ignore un .gitignore no basta, y se vigila después de instalar', a
   const { dir } = instalar(q.raiz, q.opciones);
   assert.deepStrictEqual(revisar(dir).problemas, []);
   bien(git(q.raiz, 'init', '-q'));
-  assert.match(revisar(dir).problemas.join(), /git no ignora/);
+  assert.match(revisar(dir).problemas.join(), /git does not ignore/);
   instalar(q.raiz, q.opciones);
   assert.deepStrictEqual(revisar(dir).problemas, []);
 });
@@ -153,7 +153,7 @@ test('avisa si otra rama trae ese archivo', async () => {
   } finally { for (const k of Object.keys(quien)) delete process.env[k]; }
   fs.rmSync(path.join(p.raiz, '.git', 'index'));
   const r = (await correr(p, 'instalar', p.raiz));
-  assert.match(r.texto, /Atención: alguna rama/);
+  assert.match(r.texto, /Warning: some branch/);
   assert.match(r.texto, /info.exclude/);
 });
 
@@ -162,7 +162,7 @@ test('no usa un git que venga del proyecto', async () => {
   fs.writeFileSync(path.join(p.raiz, 'git.exe'), '');
   const { PATH } = process.env;
   process.env.PATH = `${p.raiz};${PATH}`;
-  try { assert.doesNotMatch((await correr(p, 'instalar', p.raiz)).texto, /Atención/); } finally { process.env.PATH = PATH; }
+  try { assert.doesNotMatch((await correr(p, 'instalar', p.raiz)).texto, /Warning/); } finally { process.env.PATH = PATH; }
   assert.strictEqual(ignorado(p.raiz), true);
 });
 
@@ -178,7 +178,7 @@ test('desinstalar dice qué ajustes siguen llamando a Torbyn y no toca los de us
   const compartido = path.join(p.raiz, '.claude', 'settings.json');
   fs.writeFileSync(compartido, `// nota\n${fs.readFileSync(local, 'utf8')}`);
   const antes = [deUsuario, compartido].map((f) => fs.readFileSync(f, 'utf8'));
-  for (const [codigoDe, texto] of [[0, /Quitado solo en parte/], [1, /siguen llamando a Torbyn/]]) {
+  for (const [codigoDe, texto] of [[0, /Only partly removed/], [1, /still call Torbyn/]]) {
     const r = (await correr(p, 'desinstalar', p.raiz));
     assert.strictEqual(r.codigo, codigoDe, r.texto);
     assert.match(r.texto, texto);
@@ -217,7 +217,7 @@ test('hooks de Torbyn en settings.json: se avisa, y desinstalar los quita aunque
     for (const sinDatos of [false, true]) {
       const p = instalado();
       const compartido = aCompartido(p, como);
-      assert.match(revisar(p.dir).problemas.join(' '), /settings\.json tiene hooks de Torbyn/);
+      assert.match(revisar(p.dir).problemas.join(' '), /settings\.json has Torbyn hooks/);
       if (sinDatos) fs.rmSync(p.datos, { recursive: true });
       assert.match((await correr(p, 'desinstalar', p.raiz)).texto, /settings\.json/);
       assert.deepStrictEqual(leerJson(compartido), LIMPIO, como);
@@ -263,7 +263,7 @@ test('lo de más de 2 MB se niega y queda anotado, también un Write', () => {
   for (const [tool, input] of [['Write', { file_path: path.join(p.raiz, 'a.txt'), content }], ['Bash', { command: `echo ${content}` }]]) {
     const r = util.correrHook(p.dir, util.evento(tool, input, { cwd: p.raiz }));
     assert.strictEqual(r.codigo, 2, tool);
-    assert.match(r.stderr, /Divídela en partes/);
+    assert.match(r.stderr, /Split it into parts/);
     const [e] = registro.leer(p.dir);
     assert.strictEqual(e.decision.aplicada, 'bloqueada');
     assert.ok(JSON.stringify(e).length < 2000);
@@ -274,7 +274,7 @@ test('lo de más de 2 MB se niega y queda anotado, también un Write', () => {
 
 test('al instalar se comprueba la versión de Node', () => {
   const p = preparar();
-  assert.throws(() => instalar(p.raiz, { ...p.opciones, versionNode: '18.20.4' }), (e) => codigo('version')(e) && /Node 18\.20\.4.*20 o posterior/.test(e.message));
+  assert.throws(() => instalar(p.raiz, { ...p.opciones, versionNode: '18.20.4' }), (e) => codigo('version')(e) && /Node 18\.20\.4.*20 or later/.test(e.message));
   assert.ok(!fs.existsSync(p.local));
   instalar(p.raiz, { ...p.opciones, versionNode: '20.0.0' });
 });

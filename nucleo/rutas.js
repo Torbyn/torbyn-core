@@ -28,8 +28,8 @@ function expandir(p, usuario) {
 function mirar(ruta) {
   try {
     if (!fs.lstatSync(ruta, { throwIfNoEntry: false })) return {};
-  } catch { return { rara: 'ruta que no se puede comprobar' }; }
-  try { return { real: fs.realpathSync.native(ruta) }; } catch { return { rara: 'enlace que no se puede seguir' }; }
+  } catch { return { rara: 'path that cannot be checked' }; }
+  try { return { real: fs.realpathSync.native(ruta) }; } catch { return { rara: 'link that cannot be followed' }; }
 }
 
 // resolver(p, {cwd, usuario, msys, memo}) -> {abs, lex, rara}
@@ -38,21 +38,21 @@ function mirar(ruta) {
 //   msys: acepta /c/... como C:\... (órdenes de Git Bash).
 //   memo: Map para no preguntar dos veces por lo mismo dentro de una decisión.
 function resolver(p, { cwd, usuario, msys = false, memo = null } = {}) {
-  if (typeof p !== 'string' || !p) return { abs: null, lex: null, rara: 'ruta vacía' };
+  if (typeof p !== 'string' || !p) return { abs: null, lex: null, rara: 'empty path' };
   let rara = null;
   const marcar = (m) => { rara = rara || m; };
   // Quien la use puede recortarla: se juzga recortada y no se da por buena.
   let s = p.trim();
-  if (s !== p) marcar('espacios al principio o al final');
-  if (s.includes('\0')) { marcar('carácter nulo'); s = s.replace(/\0/g, ''); }
+  if (s !== p) marcar('spaces at the start or end');
+  if (s.includes('\0')) { marcar('null character'); s = s.replace(/\0/g, ''); }
   s = expandir(s, usuario).replace(/\//g, '\\');
 
   if (/^\\\\[?.]\\/.test(s)) {
-    marcar('prefijo \\\\?\\ o dispositivo');
+    marcar('\\\\?\\ prefix or device');
     s = s.slice(4).replace(/^UNC\\/i, '\\\\');
   }
   if (s.startsWith('\\\\')) {
-    marcar('ruta de red (UNC)');
+    marcar('network path (UNC)');
     // El recurso administrativo del propio equipo es un disco local.
     const local = /^\\\\(?:localhost|127\.0\.0\.1)\\([A-Za-z])\$(?=\\|$)/i.exec(s);
     // Cualquier otra ruta de red no se toca: preguntar por ella ya saldría a la red.
@@ -62,23 +62,23 @@ function resolver(p, { cwd, usuario, msys = false, memo = null } = {}) {
   const unidadMsys = /^\\([A-Za-z])(?=\\|$)/.exec(s);
   if (unidadMsys) {
     if (msys) s = `${unidadMsys[1]}:${s.slice(2) || '\\'}`;
-    else marcar('ruta al estilo /c/');
+    else marcar('/c/ style path');
   }
-  if (/^[A-Za-z]:(?!\\)/.test(s)) marcar('ruta relativa a una unidad');
+  if (/^[A-Za-z]:(?!\\)/.test(s)) marcar('drive-relative path');
 
   const unidad = /^[A-Za-z]:/.exec(s);
   const limpio = s.slice(unidad ? 2 : 0).split('\\').map((seg) => {
     if (seg === '' || seg === '.' || seg === '..') return seg;
     let v = seg;
-    if (v.includes(':')) { marcar('flujo alternativo'); v = v.slice(0, v.indexOf(':')); }
-    if (/[. ]$/.test(v)) { marcar('punto o espacio final'); v = sinCola(v); }
-    if (DISPOSITIVO.test(v)) marcar('nombre de dispositivo');
+    if (v.includes(':')) { marcar('alternate stream'); v = v.slice(0, v.indexOf(':')); }
+    if (/[. ]$/.test(v)) { marcar('trailing dot or space'); v = sinCola(v); }
+    if (DISPOSITIVO.test(v)) marcar('device name');
     return v;
   }).join('\\');
   const lex = path.resolve(cwd || process.cwd(), (unidad ? unidad[0] : '') + limpio);
 
   if (lex.length > MAX_RUTA) {
-    marcar('ruta demasiado larga');
+    marcar('path too long');
     return { abs: lex, lex, rara };
   }
 

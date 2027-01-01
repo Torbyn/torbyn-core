@@ -52,7 +52,7 @@ function conCandado(datos, hacer) {
     let dueno = null;
     try { dueno = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* a medio escribir o recién quitado */ }
     if (dueno && (!estaVivo(dueno.pid) || Date.now() - dueno.hora > CANDADO_VIEJO_MS)) fs.rmSync(f, { force: true });
-    else if (Date.now() > limite) throw fallo('ocupado', `Otra orden de Torbyn está en marcha. Si no es así, borra ${f} y repite.`);
+    else if (Date.now() > limite) throw fallo('ocupado', `Another Torbyn command is running. If not, delete ${f} and try again.`);
     else dormir(50);
   }
   try { return hacer(); } finally { fs.rmSync(f, { force: true }); }
@@ -83,7 +83,7 @@ function leerIndice(datos) {
   let indice = null;
   try { indice = JSON.parse(bytes.toString('utf8')); } catch { /* se trata abajo */ }
   if (!esObjeto(indice)) {
-    throw fallo('alterado', `${archivoIndice(datos)} está dañado. Bórralo y vuelve a instalar en cada proyecto.`);
+    throw fallo('alterado', `${archivoIndice(datos)} is damaged. Delete it and install again in each project.`);
   }
   return indice;
 }
@@ -148,8 +148,8 @@ function autoprueba(dir, raiz) {
   let salida = null;
   try { salida = JSON.parse(r.stdout).hookSpecificOutput; } catch { /* sin respuesta */ }
   const motivo = String(salida?.permissionDecisionReason ?? '');
-  if (r.status === 0 && salida?.permissionDecision === 'deny' && motivo.includes('autoprueba correcta')) return null;
-  return motivo || String(r.stderr || '').trim() || r.error?.message || `salida ${r.status} sin respuesta`;
+  if (r.status === 0 && salida?.permissionDecision === 'deny' && /self-test passed|autoprueba correcta/.test(motivo)) return null;
+  return motivo || String(r.stderr || '').trim() || r.error?.message || `exit ${r.status} with no answer`;
 }
 
 const partes = (v) => /(\d+)\.(\d+)\.(\d+)/.exec(String(v ?? ''))?.slice(1).map(Number) ?? null;
@@ -169,7 +169,7 @@ function apagadoPorGestionados(f = GESTIONADOS) {
   const soloPlugins = o.strictPluginOnlyCustomization;
   const clave = (o.disableAllHooks && 'disableAllHooks') || (o.allowManagedHooksOnly && 'allowManagedHooksOnly')
     || ((soloPlugins === true || (Array.isArray(soloPlugins) && soloPlugins.includes('hooks'))) && 'strictPluginOnlyCustomization');
-  return clave ? `${f} tiene "${clave}": Claude Code no usará los hooks de Torbyn.` : null;
+  return clave ? `${f} has "${clave}": Claude Code will not use Torbyn's hooks.` : null;
 }
 
 // Ruta completa del primero de `nombres` que haya en el PATH de quien instala, o null.

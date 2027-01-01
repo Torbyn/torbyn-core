@@ -24,30 +24,30 @@ function consola(extra) {
 test('instalar, pedir, aprobar, pasar una vez, negar y desinstalar', async () => {
   const ajustes = '{\n    "permissions": {"allow": ["Bash(ls)"]}\n}';
   const { p, correr, dir } = consola({ ajustes });
-  assert.match((await correr('estado')).texto, /no está instalado/);
-  assert.match((await correr('instalar', p.raiz)).texto, /El hook responde[\s\S]*Ya protege/);
+  assert.match((await correr('estado')).texto, /is not installed/);
+  assert.match((await correr('instalar', p.raiz)).texto, /The hook responds[\s\S]*Protecting now/);
   let llamada = 0;
   const orden = (command, extra) => correrInstalado(p, util.evento('Bash', { command }, { cwd: p.raiz, tool_use_id: `t${++llamada}`, ...extra }));
 
   const guion = path.join(p.raiz, 'tarea.js');
   fs.writeFileSync(guion, 'console.log(1)');
   assert.strictEqual(orden('ls').stdout, '');
-  assert.match(orden('cat ~/.ssh/id_rsa').motivo, /BLOQUEADO/);
-  assert.match(orden('node tarea.js').motivo, /EN COLA/);
+  assert.match(orden('cat ~/.ssh/id_rsa').motivo, /BLOCKED/);
+  assert.match(orden('node tarea.js').motivo, /QUEUED/);
 
   const codigo = /^([0-9a-f]{8}) /m.exec((await correr('pendientes')).texto)[1];
   const a = await correr('aprobar', codigo);
   assert.strictEqual(a.codigo, 0, a.texto);
   assert.match(a.texto, /\| node tarea\.js/);
   assert.ok(a.texto.includes(guion));
-  assert.match(orden('node tarea.js', { session_id: 'otra' }).motivo, /EN COLA/); // otra sesión no la gasta
+  assert.match(orden('node tarea.js', { session_id: 'otra' }).motivo, /QUEUED/); // otra sesión no la gasta
   assert.strictEqual(orden('node tarea.js').stdout, '');
-  assert.match(orden('node tarea.js').motivo, /EN COLA/); // una sola vez
+  assert.match(orden('node tarea.js').motivo, /QUEUED/); // una sola vez
 
   assert.strictEqual((await correr('negar', codigo)).codigo, 0);
-  assert.match(orden('node tarea.js').motivo, /RECHAZÓ/);
-  assert.match((await correr('estado')).texto, /Control: El hook responde[\s\S]*Pendientes: 1/);
-  assert.match((await correr('registro', p.raiz)).texto, /BLOQUEADA[\s\S]*la aprobaste[\s\S]*pasó, aprobada[\s\S]*la negaste/);
+  assert.match(orden('node tarea.js').motivo, /DENIED/);
+  assert.match((await correr('estado')).texto, /Guard: The hook responds[\s\S]*Waiting: 1/);
+  assert.match((await correr('registro', p.raiz)).texto, /BLOCKED[\s\S]*you approved it[\s\S]*passed, approved[\s\S]*you denied it/);
 
   const n = eventos(dir()).length;
   const donde = dir();
@@ -77,9 +77,9 @@ test('si un archivo cambió después de pedirla, no se aprueba: queda pendiente 
   fs.writeFileSync(guion, '2');
   const r = await correr('aprobar', antes);
   assert.strictEqual(r.codigo, 1);
-  assert.match(r.texto, /NO aprobada/);
+  assert.match(r.texto, /NOT approved/);
   assert.notStrictEqual(await codigo(), antes);
-  assert.match(orden().motivo, /EN COLA/);
+  assert.match(orden().motivo, /QUEUED/);
 });
 
 test('la ficha no deja que la orden escriba en la terminal ni esconde que falta texto', async () => {
@@ -89,7 +89,7 @@ test('la ficha no deja que la orden escriba en la terminal ni esconde que falta 
   const codigo = /^([0-9a-f]{8}) /m.exec((await correr('pendientes')).texto)[1];
   const { texto } = await correr('aprobar', codigo);
   assert.doesNotMatch(texto, /[\x1b\r]/);
-  assert.match(texto, /faltan \d+ letras/);
+  assert.match(texto, /\d+ more characters/);
 });
 
 test('lo mal escrito enseña la ayuda y no pide la frase', async () => {
@@ -97,7 +97,7 @@ test('lo mal escrito enseña la ayuda y no pide la frase', async () => {
   for (const argv of [[], ['constructor'], ['reglas', p.raiz], ['reglas', p.raiz, 'otra'], ['instalar'], ['aprobar'], ['estado', 'x']]) {
     const r = await correr(...argv);
     assert.strictEqual(r.codigo, 1);
-    assert.match(r.texto, /^Uso:/);
+    assert.match(r.texto, /^Usage:/);
   }
   for (const codigo of ['zz', '../x', 'abcd']) assert.strictEqual((await correr('aprobar', codigo)).codigo, 1);
   assert.strictEqual(frases(), 0);
@@ -127,6 +127,6 @@ test('torbyn.cmd limpia NODE_OPTIONS y devuelve el código de salida', () => {
   // Sin argumentos solo enseña la ayuda: no lee ni escribe los datos reales.
   const r = spawnSync(CMD, ['/d', '/c', path.join(util.REPO, 'bin', 'torbyn.cmd')], { env, encoding: 'utf8' });
   assert.strictEqual(r.status, 1, r.stderr);
-  assert.match(r.stdout, /^Uso:/);
+  assert.match(r.stdout, /^Usage:/);
   assert.strictEqual(fs.readFileSync(marca, 'utf8'), antes);
 });

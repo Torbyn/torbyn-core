@@ -18,7 +18,7 @@ This is the open part: rules, local log, command line and receipt verifier. **Th
 > [!IMPORTANT]
 > **Early version, for Windows with Claude Code only.** It is a guard rail, not a sandbox: it does not protect you from programs already running under your Windows account, or from what a program does once you approve it. Read [the limits](#limits) first.
 >
-> Approving needs a **passphrase that cannot be recovered** if you forget it. Messages and rule names are in Spanish; every command also has an English name.
+> Approving needs a **passphrase that cannot be recovered** if you forget it. Messages are in English; the names inside `reglas.json` are in Spanish.
 
 **Just want to check a receipt?** [Go to the verifier](verifier).
 

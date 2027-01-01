@@ -55,11 +55,11 @@ test('1: la revisión dice que la carpeta ya no está, y ve un hook de otro proy
   const p = instalado();
   const q = instalado({ datos: p.datos });
   llevar(p, 'renombrar');
-  assert.match(revisar(p.dir).problemas.join(' '), /ya no existe.*torbyn desinstalar/);
+  assert.match(revisar(p.dir).problemas.join(' '), /no longer exists.*torbyn uninstall/);
   const a = leerJson(q.local);
   a.hooks.PreToolUse.push(JSON.parse(JSON.stringify(a.hooks.PreToolUse[0]).replaceAll(q.id, p.id)));
   fs.writeFileSync(q.local, JSON.stringify(a));
-  assert.match(revisar(q.dir).problemas.join(' '), /hook de otro proyecto/);
+  assert.match(revisar(q.dir).problemas.join(' '), /hook from another Torbyn project/);
 });
 
 test('2: ni la orden ni la instalación dicen "funciona": dicen que el hook responde y si Claude Code lo ha llamado', async () => {
@@ -67,15 +67,15 @@ test('2: ni la orden ni la instalación dicen "funciona": dicen que el hook resp
   const lineas = [];
   const correr = async (...argv) => { lineas.length = 0; await principal(argv, { ...base.opciones, escribir: (l) => lineas.push(l) }); return lineas.join('\n'); };
   const i = await correr('instalar', base.raiz);
-  assert.match(i, /sin confirmar/i);
-  assert.doesNotMatch(i, /probado/i);
+  assert.match(i, /not confirmed/i);
+  assert.doesNotMatch(i, /tested/i);
   const antes = await correr('estado');
-  assert.match(antes, /El hook responde/);
-  assert.match(antes, /Sin confirmar/);
-  assert.doesNotMatch(antes, /funciona/i);
+  assert.match(antes, /The hook responds/);
+  assert.match(antes, /Not confirmed/);
+  assert.doesNotMatch(antes, /\bworks?\b/i);
   const p = { ...base, dir: path.join(base.datos, 'proyectos', fs.readdirSync(path.join(base.datos, 'proyectos'))[0]) };
   pwd(p);
-  assert.match(await correr('estado'), /Claude Code lo llamó por última vez/);
+  assert.match(await correr('estado'), /Claude Code last called it/);
 });
 
 test('3: lo que otro escriba en los ajustes mientras se instala no se pierde', () => {
@@ -116,7 +116,7 @@ test('7: aceptar reglas no da por bueno un proyecto.json cambiado; reinstalar lo
   const { [hookCmd]: _, ...huellas } = y.huellas;
   fs.writeFileSync(f, JSON.stringify({ ...y, usuario: 'C:\\otro', huellas }));
   assert.throws(() => aceptarReglas(p.dir, util.firmante), codigo('alterado'));
-  assert.match(revisar(p.dir).problemas.join(' '), /proyecto\.json cambió.*torbyn instalar/);
+  assert.match(revisar(p.dir).problemas.join(' '), /proyecto\.json was changed.*torbyn install/);
   const r = instalar(p.raiz, p.opciones);
   assert.strictEqual(r.reglasSinComprobar, true);
   assert.strictEqual(leerJson(f).usuario, p.usuario);

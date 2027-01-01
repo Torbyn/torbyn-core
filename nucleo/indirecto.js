@@ -300,15 +300,15 @@ function rutasDe(palabra, base, ctx) {
 // -> { motivo, hallado: bool (es un archivo legible), nombra: bool (habla de torbyn) }
 function mirarArchivo({ w, shell, valor }, desde, ctx, e, hondo) {
   const r = { motivo: null, hallado: false, nombra: false };
-  if (NOMBRES.has(simple(w)) && !(valor && w.toLowerCase() === 'torbyn')) return { ...r, motivo: 'ejecuta torbyn' };
+  if (NOMBRES.has(simple(w)) && !(valor && w.toLowerCase() === 'torbyn')) return { ...r, motivo: 'runs torbyn' };
   if (w.length > 1000 || /[$%`\n|<>]/.test(w)) return r;
   for (const base of desde) {
     if ((e.buscadas += 1) > MAX_BUSCADAS) { e.tope = true; return r; }
     for (const f of rutasDe(w, base, ctx)) {
-      if (w.includes('{') && NOMBRES.has(simple(f))) return { ...r, motivo: 'ejecuta torbyn' };
+      if (w.includes('{') && NOMBRES.has(simple(f))) return { ...r, motivo: 'runs torbyn' };
       const { abs } = resolver(f, { cwd: base, usuario: ctx.usuario, memo: ctx.memo });
       const nombre = path.basename(abs ?? '').toLowerCase();
-      if (nombre !== 'torbyn' && NOMBRES.has(nombre) && fs.existsSync(abs)) return { ...r, motivo: 'ejecuta torbyn a través de un enlace o un comodín' };
+      if (nombre !== 'torbyn' && NOMBRES.has(nombre) && fs.existsSync(abs)) return { ...r, motivo: 'runs torbyn through a link or a wildcard' };
       const clave = f.toLowerCase();
       if (!e.vistos.has(clave)) {
         const contenido = leer(f, e);
@@ -317,7 +317,7 @@ function mirarArchivo({ w, shell, valor }, desde, ctx, e, hondo) {
         const carpetas = [...new Set([...desde, path.dirname(f)])].slice(0, 8);
         const m = CODIGO.test(f) && !shell ? mirarCodigo(contenido, [path.dirname(f)], ctx, e, hondo + 1)
           : mirar(contenido, esPowerShell(f) ? 'powershell' : /\.(cmd|bat)$/i.test(f) ? 'cmd' : 'bash', carpetas, ctx, e, hondo + 1);
-        if (m) e.vistos.get(clave).motivo = `ejecuta ${path.basename(f)}, que llama a torbyn`;
+        if (m) e.vistos.get(clave).motivo = `runs ${path.basename(f)}, which calls torbyn`;
       }
       const visto = e.vistos.get(clave);
       r.hallado = true;
@@ -332,11 +332,11 @@ function mirarArchivo({ w, shell, valor }, desde, ctx, e, hondo) {
 function mirarCodigo(codigo, desde, ctx, e, hondo) {
   if (hondo > MAX_HONDO) { e.tope = true; return null; }
   const s = descifrar(limitar(codigo).replace(/^[ \t]*(?:\/\/|#|\*).*$/gm, '').replace(/([,[(])\s+/g, '$1 '));
-  if ((LANZA_PROCESOS.test(s) && casa(LLAMADA, s)) || INTERNO.test(s.replace(/\\+/g, '/')) || (LANZA_PROCESOS.test(s) && casa(SUELTO, s) && SUBORDEN.test(s))) return 'llama a torbyn desde un programa';
+  if ((LANZA_PROCESOS.test(s) && casa(LLAMADA, s)) || INTERNO.test(s.replace(/\\+/g, '/')) || (LANZA_PROCESOS.test(s) && casa(SUELTO, s) && SUBORDEN.test(s))) return 'calls torbyn from a program';
   const cargas = [...limitar(codigo).matchAll(/(?:require\(|import\(|from|import)\s*["'](\.{0,2}[\\/][^"'\n]{1,200}|[a-z]:[\\/][^"'\n]{1,200})["']|^[ \t]*(?:from|import)[ \t]+([a-z_][\w.]*)|["'\n;][ \t]*import[ \t]+([a-z_][\w.]*)|^import[ \t]+([a-z_][\w.]*)/gim)].slice(0, 40);
   for (const m of cargas) {
     const w = m[1] ?? (m[2] ?? m[3] ?? m[4]).replace(/\./g, '/');
-    if (NOMBRES.has(simple(w)) && m[1]) return /\bprincipal\b/.test(s) ? 'llama a torbyn desde un programa' : null;
+    if (NOMBRES.has(simple(w)) && m[1]) return /\bprincipal\b/.test(s) ? 'calls torbyn from a program' : null;
     const { motivo } = mirarArchivo({ w }, desde, ctx, e, hondo);
     if (motivo) return motivo;
   }
@@ -400,7 +400,7 @@ function mirarTareas(seg, desde, ctx, e, hondo) {
         ordenes = TAREAS.has(gestor) ? recetas(s, tal.filter((w) => /^[\w./-]+$/.test(w) && !w.startsWith('-')))
           : Object.entries(JSON.parse(s).scripts ?? {}).filter(([k]) => pide(k)).map(([, v]) => String(v));
       } catch { continue; }
-      if (ordenes.some((t) => mirar(t, 'bash', [base], ctx, e, hondo + 1))) return `ejecuta una tarea de ${nombre} que llama a torbyn`;
+      if (ordenes.some((t) => mirar(t, 'bash', [base], ctx, e, hondo + 1))) return `runs a ${nombre} task that calls torbyn`;
     }
   }
   return null;
@@ -494,25 +494,25 @@ function mirar(orden, dialecto, desde, ctx, e, hondo) {
   const esOpaca = opaca(abierto, dialecto);
   const pasaTexto = PASAN_TEXTO.test(abierto);
   if (hondo === 0 && esOpaca) e.desconocido = true;
-  if (esOpaca && BUSCA_TORBYN.test(texto)) return 'busca torbyn y lo ejecuta';
+  if (esOpaca && BUSCA_TORBYN.test(texto)) return 'finds torbyn and runs it';
   const ocultos = codificados(limitar(orden));
-  if (ocultos.length && (/(?:^|\s)[-/]e[a-z]*\s/i.test(orden) || pasaTexto || esOpaca)) return 'lleva escondida una orden de torbyn';
+  if (ocultos.length && (/(?:^|\s)[-/]e[a-z]*\s/i.test(orden) || pasaTexto || esOpaca)) return 'hides a torbyn command';
   if (esOpaca) {
     // Lo que solo se escribe o se lee no cuenta, salvo que una tubería se lo pase a alguien.
     const palabras = segmentos.filter((seg) => tuberia || !inerte(seg))
       .map((seg) => { const m = mensajes(seg); return comoTexto(seg.filter((p) => !m.has(p))); }).join('\n');
-    if (argumentosDeTorbyn(palabras, desde, ctx) || /(?:^|\s)["']?[$&%][^\s]{0,80} (?:aprobar|approve) ["']?[0-9a-f]{4,64}["']?(?=\s|$)/m.test(palabras)) return 'no se sabe qué programa ejecuta y lleva argumentos de torbyn';
-    if (casa(LLAMADA, palabras)) return 'puede ejecutar torbyn de forma indirecta';
+    if (argumentosDeTorbyn(palabras, desde, ctx) || /(?:^|\s)["']?[$&%][^\s]{0,80} (?:aprobar|approve) ["']?[0-9a-f]{4,64}["']?(?=\s|$)/m.test(palabras)) return 'cannot tell which program it runs, and it carries torbyn arguments';
+    if (casa(LLAMADA, palabras)) return 'may run torbyn indirectly';
   }
   if (/(?:^|[\s;&|({])(?:alias\s+[\w-]+=|doskey\s+\w+=|(?:set-alias|new-alias|sal|nal)\s|set-item\s+alias:)[^\n;]{0,400}/.test(abierto)) {
     for (const [a] of abierto.matchAll(/(?:^|[\s;&|({])(?:alias\s+[\w-]+=|doskey\s+\w+=|(?:set-alias|new-alias|sal|nal)\s|set-item\s+alias:)[^\n;]{0,400}/g)) {
-      if (SUELTO.test(a.replace(/["']/g, ' '))) return 'le pone otro nombre a torbyn';
+      if (SUELTO.test(a.replace(/["']/g, ' '))) return 'gives torbyn another name';
     }
   }
 
-  if (PASAN_CODIGO.test(abierto) && mirarCodigo(abierto, desde, ctx, e, hondo + 1)) return 'llama a torbyn desde un programa';
+  if (PASAN_CODIGO.test(abierto) && mirarCodigo(abierto, desde, ctx, e, hondo + 1)) return 'calls torbyn from a program';
 
-  for (const o of sustituciones(abierto)) if (mirar(o, dialecto, desde, ctx, e, hondo + 1)) return 'ejecuta torbyn dentro de otra orden';
+  for (const o of sustituciones(abierto)) if (mirar(o, dialecto, desde, ctx, e, hondo + 1)) return 'runs torbyn inside another command';
 
   segmentos.forEach((seg, k) => {
     const { primera, despues = [] } = primeraDe(seg);
@@ -540,7 +540,7 @@ function mirar(orden, dialecto, desde, ctx, e, hondo) {
     if (pasaTexto && hondo < MAX_HONDO) {
       const lee = inerte(seg);
       for (const p of seg) {
-        if (/\s/.test(p.v)) { if (mirar(p.v, dialecto, desde, ctx, e, hondo + 1)) return 'pasa a otro intérprete una orden de torbyn'; }
+        if (/\s/.test(p.v)) { if (mirar(p.v, dialecto, desde, ctx, e, hondo + 1)) return 'passes a torbyn command to another interpreter'; }
         else if (lee && p !== seg[0] && !p.v.startsWith('-') && p.red !== '>' && /[.\\/]/.test(p.v)) {
           const { motivo } = mirarArchivo({ w: pelar(p.cruda), shell: true }, desde, ctx, e, hondo);
           if (motivo) return motivo;
@@ -552,10 +552,10 @@ function mirar(orden, dialecto, desde, ctx, e, hondo) {
     }
     const t = seg.map((p) => p.v);
     const i = t.findIndex((w) => /^-(exec|execdir|ok|okdir)$/.test(w));
-    if (i >= 0 && mirar(t.slice(i + 1).filter((w) => w !== ';' && w !== '+').join(' '), dialecto, desde, ctx, e, hondo + 1)) return 'ejecuta torbyn desde find';
-    if (/^(g?awk|sed)$/.test(primeraDe(seg).primera) && t.some((w) => /system|getline|\||(^|[\d;}$/])e /.test(w)) && casa(LLAMADA, t.join(' '))) return 'llama a torbyn a través de otro programa';
+    if (i >= 0 && mirar(t.slice(i + 1).filter((w) => w !== ';' && w !== '+').join(' '), dialecto, desde, ctx, e, hondo + 1)) return 'runs torbyn from find';
+    if (/^(g?awk|sed)$/.test(primeraDe(seg).primera) && t.some((w) => /system|getline|\||(^|[\d;}$/])e /.test(w)) && casa(LLAMADA, t.join(' '))) return 'calls torbyn through another program';
     if (primeraDe(seg).primera === 'git' || (/^[a-z_]\w*=/.test(seg[0].v) && t.includes('git'))) {
-      for (const o of ejecuta(seg).ordenes) if (mirar(o.s, o.d, desde, ctx, e, hondo + 1)) return 'ejecuta torbyn desde git';
+      for (const o of ejecuta(seg).ordenes) if (mirar(o.s, o.d, desde, ctx, e, hondo + 1)) return 'runs torbyn from git';
       const j = t.findIndex((w) => /^(run|foreach|--exec|-x|--[\w-]*filter)$/.test(w));
       const s = [...(j >= 0 ? [t.slice(j + 1).join(' ')] : []), ...t.filter((w, k) => /^[\w.-]+=!?/.test(w) && t[k - 1] === '-c').map((w) => w.replace(/^[^=]*=!?/, '')),
         ...(t.includes('config') ? t.filter((w) => w.startsWith('!')).map((w) => w.slice(1)) : [])].join('\n');
@@ -565,8 +565,8 @@ function mirar(orden, dialecto, desde, ctx, e, hondo) {
       const ganchos = GANCHOS.has(sub) ? haciaArriba(desde, ctx).flatMap((b) => ['.git/hooks', '.husky'].flatMap((d) => {
         try { return fs.readdirSync(path.join(b, d)).filter((n) => corre.test(n) && !/\.sample$/.test(n)).slice(0, 30).map((n) => path.join(b, d, n)); } catch { return []; }
       })) : [];
-      if (ganchos.some((w) => mirarArchivo({ w, shell: true }, [desde[0]], ctx, e, hondo).motivo)) return 'un gancho de git llama a torbyn';
-      if (mirar(s, 'bash', desde, ctx, e, hondo + 1)) return 'ejecuta torbyn desde git';
+      if (ganchos.some((w) => mirarArchivo({ w, shell: true }, [desde[0]], ctx, e, hondo).motivo)) return 'a git hook calls torbyn';
+      if (mirar(s, 'bash', desde, ctx, e, hondo + 1)) return 'runs torbyn from git';
       continue;
     }
     if (inerte(seg)) continue;
@@ -574,21 +574,21 @@ function mirar(orden, dialecto, desde, ctx, e, hondo) {
     const q = ejecuta(seg);
     for (const o of q.ordenes) {
       for (const sg of sustituciones(o.s).flatMap((x) => partir(x, dialecto).segmentos)) {
-        for (const p of sg.slice(1)) if (!p.v.startsWith('-') && mirarArchivo({ w: pelar(p.cruda), shell: true }, desde, ctx, e, hondo).motivo) return 'pasa a otro intérprete un guion que llama a torbyn';
+        for (const p of sg.slice(1)) if (!p.v.startsWith('-') && mirarArchivo({ w: pelar(p.cruda), shell: true }, desde, ctx, e, hondo).motivo) return 'passes a script that calls torbyn to another interpreter';
       }
     }
-    for (const o of q.ordenes) if (mirar(o.s, o.d, desde, ctx, e, hondo + 1)) return 'pasa a otro intérprete una orden de torbyn';
-    for (const c of q.codigos) if (mirarCodigo(c, desde, ctx, e, hondo + 1)) return 'llama a torbyn desde un programa';
+    for (const o of q.ordenes) if (mirar(o.s, o.d, desde, ctx, e, hondo + 1)) return 'passes a torbyn command to another interpreter';
+    for (const c of q.codigos) if (mirarCodigo(c, desde, ctx, e, hondo + 1)) return 'calls torbyn from a program';
     const suyo = t.join(' ');
-    if (!q.codigos.length && !HABLAN.has(simple(primeraDe(seg).primera)) && casa(LLAMADA, suyo)) return 'llama a torbyn a través de otro programa';
+    if (!q.codigos.length && !HABLAN.has(simple(primeraDe(seg).primera)) && casa(LLAMADA, suyo)) return 'calls torbyn through another program';
     let conocido = false;
     for (const a of q.archivos) {
       const n = nuevos.get(simple(a.w));
       if (n && (n.malo || n.cuerpos.some((c) => (CODIGO.test(a.w) ? mirarCodigo(c, desde, ctx, e, hondo + 1) : mirar(c, esPowerShell(a.w) ? 'powershell' : 'bash', desde, ctx, e, hondo + 1)))
-        || n.archivos.some((w) => mirarArchivo({ w: pelar(w), shell: !CODIGO.test(w) }, desde, ctx, e, hondo).motivo))) return 'ejecuta un archivo que la misma orden escribe para llamar a torbyn';
+        || n.archivos.some((w) => mirarArchivo({ w: pelar(w), shell: !CODIGO.test(w) }, desde, ctx, e, hondo).motivo))) return 'runs a file that the same command writes to call torbyn';
       if (esOpaca || dialecto !== 'powershell') for (const m of a.w.matchAll(/\$\{?(?:env:)?([a-z_]\w*)/g)) {
         const todos = vars.get(m[1])?.todos ?? [];
-        if (todos.some((v) => SUELTO.test(v))) return 'ejecuta una variable que puede ser torbyn';
+        if (todos.some((v) => SUELTO.test(v))) return 'runs a variable that may be torbyn';
         for (const v of todos.flatMap((x) => x.split(/\s+/)).slice(0, 20)) {
           const { motivo } = mirarArchivo({ ...a, w: a.w.replace(/\$\{?(?:env:)?[a-z_]\w*\}?/, () => pelar(v)) }, desde, ctx, e, hondo);
           if (motivo) return motivo;
@@ -596,10 +596,10 @@ function mirar(orden, dialecto, desde, ctx, e, hondo) {
       }
       const r = mirarArchivo(a, desde, ctx, e, hondo);
       if (r.motivo) return r.motivo;
-      if (r.hallado && r.nombra && CON_FORMA.test(suyo)) return 'pasa argumentos de torbyn a un guion que lo nombra';
+      if (r.hallado && r.nombra && CON_FORMA.test(suyo)) return 'passes torbyn arguments to a script that names it';
       if (r.hallado && !r.nombra) conocido = true;
     }
-    if (!conocido && q.archivos.length && !HABLAN.has(simple(q.archivos[0].w)) && argumentosDeTorbyn(comoTexto(seg.filter((p) => !p.red)), desde, ctx)) return 'lleva los argumentos de torbyn con otro nombre de programa';
+    if (!conocido && q.archivos.length && !HABLAN.has(simple(q.archivos[0].w)) && argumentosDeTorbyn(comoTexto(seg.filter((p) => !p.red)), desde, ctx)) return 'carries torbyn arguments under another program name';
     // timeout 60 npm run x
     const k = seg.findIndex((p) => CORREN.has(simple(p.v).replace(/\.cmd$/, '')) || TAREAS.has(simple(p.v)));
     const antes = seg.slice(0, Math.max(k, 0)).every((p) => ENVUELVEN.has(simple(p.v)) || /^-|^\d|=/.test(p.v));

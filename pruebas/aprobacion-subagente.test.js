@@ -42,7 +42,7 @@ for (const [nombre, duenio, otro] of [
     p.aprobar(duenio);
     p.queda(otro, 'en_cola');
     assert.deepStrictEqual(p.esperando(otro).cambios, []);
-    assert.doesNotMatch(p.esperando(otro).motivo, /desde que aprobaste/);
+    assert.doesNotMatch(p.esperando(otro).motivo, /since you approved/);
     p.queda(duenio, 'pasada_con_aprobacion');
     p.queda(duenio, 'en_cola'); // y solo una vez
   });
@@ -53,7 +53,7 @@ test('dos subagentes piden lo mismo: dos tarjetas, y cada uno gasta la suya', ()
   p.queda(A, 'en_cola');
   p.queda(B, 'en_cola');
   assert.strictEqual(p.c.listar().length, 2);
-  assert.ok(decisiones.ficha({ nombre: 'p', s: p.esperando(A) }).includes('Subagente:  sub-a'), 'la ficha dice quién la pide');
+  assert.ok(decisiones.ficha({ nombre: 'p', s: p.esperando(A) }).includes('Subagent:   sub-a'), 'la ficha dice quién la pide');
   p.aprobar(A);
   p.aprobar(B);
   p.queda(B, 'pasada_con_aprobacion');
@@ -66,7 +66,7 @@ test('si el archivo cambia, B no borra la aprobación de A; a A sí se le dice q
   p.aprobar(A);
   p.escribir('2');
   p.queda(B, 'en_cola');
-  assert.doesNotMatch(p.esperando(B).motivo, /desde que aprobaste/);
+  assert.doesNotMatch(p.esperando(B).motivo, /since you approved/);
   p.escribir('1');
   p.queda(A, 'pasada_con_aprobacion');
 
@@ -74,7 +74,7 @@ test('si el archivo cambia, B no borra la aprobación de A; a A sí se le dice q
   p.aprobar(A);
   p.escribir('3');
   p.queda(A, 'en_cola');
-  assert.match(p.esperando(A).motivo, /cambió .*t\.js desde que aprobaste/);
+  assert.match(p.esperando(A).motivo, /t\.js changed since you approved/);
 });
 
 test('la línea de órdenes aprueba lo que pide un subagente, y le sirve a él', () => {

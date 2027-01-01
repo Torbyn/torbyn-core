@@ -17,20 +17,20 @@ function mirarAjustes(proyecto, datos) {
       const ajustes = bytes ? JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')) : {};
       const ids = [...idsDeHooks(ajustes, datos)];
       if (f !== rutas.local && ids.length) {
-        problemas.push(`${f} tiene hooks de Torbyn, que solo van en settings.local.json. ${f === rutas.proyecto ? 'Vuelve a instalar para quitarlos de ahí.' : 'Quítalos a mano.'}`);
+        problemas.push(`${f} has Torbyn hooks, which belong only in settings.local.json. ${f === rutas.proyecto ? 'Install again to remove them from there.' : 'Remove them by hand.'}`);
       } else if (ids.some((id) => id !== proyecto.id)) {
-        problemas.push(`${f} tiene un hook de otro proyecto de Torbyn (¿carpeta copiada o renombrada?). Vuelve a instalar para quitarlo.`);
+        problemas.push(`${f} has a hook from another Torbyn project (was the folder copied or renamed?). Install again to remove it.`);
       }
       if (f === rutas.local && bytes && proyecto.instaladoAjustes && !ajustes.permissions?.deny?.includes?.(DENEGAR)) {
-        problemas.push(`Falta la línea de Torbyn en permissions.deny de ${f}. Vuelve a instalar para reponerla.`);
+        problemas.push(`The Torbyn line is missing from permissions.deny in ${f}. Install again to restore it.`);
       }
       if (huellaAjustes(bytes) === (proyecto.bloqueAjustes?.[path.resolve(f).toLowerCase()] ?? huellaAjustes(null))) continue;
       problemas.push(ajustes.disableAllHooks
-        ? `${f} desactiva todos los hooks (disableAllHooks): Torbyn no ve nada. Quítalo.`
-        : `Cambiaron los hooks o el entorno en ${f}. Si fuiste tú, vuelve a instalar para aceptarlo; si no, revísalo.`);
+        ? `${f} turns off all hooks (disableAllHooks): Torbyn sees nothing. Remove it.`
+        : `The hooks or environment changed in ${f}. If it was you, install again to accept it; if not, review it.`);
     } catch (e) {
       if (c.PASAJEROS.includes(e.code)) throw e;
-      problemas.push(`No se puede leer ${f}.`);
+      problemas.push(`Cannot read ${f}.`);
     }
   }
   return problemas;
@@ -44,13 +44,13 @@ function mirarArchivos(dir, proyecto) {
     const actual = c.leerBytes(f);
     if (actual && sha256(actual) === esperada) continue;
     problemas.push(f === reglas
-      ? `Las reglas cambiaron fuera de Torbyn. Revísalas y ejecuta: torbyn reglas "${proyecto.raiz}" aceptar`
-      : `${actual ? 'Cambió' : 'Falta'} ${f}. Vuelve a instalar para reponerlo.`);
+      ? `The rules were changed outside Torbyn. Review them and run: torbyn rules "${proyecto.raiz}" accept`
+      : `${actual ? 'Changed' : 'Missing'}: ${f}. Install again to restore it.`);
   }
-  if (!fs.existsSync(proyecto.node)) problemas.push(`No existe ${proyecto.node} (node.exe): el hook no puede arrancar. Vuelve a instalar.`);
+  if (!fs.existsSync(proyecto.node)) problemas.push(`${proyecto.node} (node.exe) does not exist: the hook cannot start. Install again.`);
   // Un archivo de más en bin\ podría cargarse como parte del hook.
   for (const f of c.archivosBajo(path.join(c.datosDe(dir), 'bin'))) {
-    if (!f.endsWith('.tmp') && !huellas[f]) problemas.push(`Sobra ${f}. Vuelve a instalar para quitarlo.`);
+    if (!f.endsWith('.tmp') && !huellas[f]) problemas.push(`Unexpected file: ${f}. Install again to remove it.`);
   }
   return problemas;
 }
@@ -64,32 +64,32 @@ function revisar(dirPedido, { versionClaude, probar = c.autoprueba, git = sinIgn
   try {
     const { proyecto, intacto } = c.leerProyecto(dir);
     if (!proyecto || typeof proyecto.raiz !== 'string' || typeof proyecto.usuario !== 'string') {
-      problemas = ['proyecto.json falta o está dañado. Vuelve a instalar: torbyn instalar <carpeta>'];
+      problemas = ['proyecto.json is missing or damaged. Install again: torbyn install <folder>'];
     } else if (intacto && !fs.existsSync(proyecto.raiz)) {
-      problemas = [`La carpeta ${proyecto.raiz} ya no existe. Si la renombraste o moviste, instala en la nueva; y quita esta con: torbyn desinstalar "${proyecto.raiz}"`];
+      problemas = [`The folder ${proyecto.raiz} no longer exists. If you renamed or moved it, install in the new one, and remove this one with: torbyn uninstall "${proyecto.raiz}"`];
     } else {
       problemas = [
-        ...(llave.leer(c.datosDe(dir)) ? [] : [`Falta ${llave.archivo(c.datosDe(dir))} o está dañado: sin tu llave se niega todo. Mira «Si olvidas la frase» en el README.`]),
-        ...(intacto ? [] : ['proyecto.json cambió fuera de Torbyn, o no lleva tu firma. Vuelve a instalar para rehacerlo: torbyn instalar <carpeta>']),
+        ...(llave.leer(c.datosDe(dir)) ? [] : [`${llave.archivo(c.datosDe(dir))} is missing or damaged: without your key everything is denied. See "If you forget the passphrase" in the README.`]),
+        ...(intacto ? [] : ['proyecto.json was changed outside Torbyn, or does not carry your signature. Install again to rebuild it: torbyn install <folder>']),
         ...mirarArchivos(dir, proyecto),
         ...mirarAjustes(proyecto, c.datosDe(dir)),
       ];
       const apagado = c.apagadoPorGestionados(gestionados);
       if (apagado) problemas.push(apagado);
-      if (versionClaude === null) problemas.push('No se pudo saber la versión de Claude Code.');
+      if (versionClaude === null) problemas.push('Could not tell the Claude Code version.');
       else if (versionClaude !== undefined && !c.versionValida(versionClaude)) {
-        problemas.push(`Claude Code ${versionClaude} es demasiado antiguo: hace falta ${c.VERSION_MINIMA} o posterior.`);
+        problemas.push(`Claude Code ${versionClaude} is too old: ${c.VERSION_MINIMA} or later is needed.`);
       }
       // Con archivos alterados no se ejecuta nada de ellos.
       if (!problemas.length) {
         const fallo = probar(dir, proyecto.raiz);
-        if (fallo) problemas.push(`El control no responde a la autoprueba: ${fallo}`);
+        if (fallo) problemas.push(`The guard does not answer the self-test: ${fallo}`);
         const suelto = git(proyecto.raiz);
         if (suelto) problemas.push(suelto);
       }
     }
   } catch (e) {
-    problemas = [`No se pudo comprobar el control: ${e.message}`];
+    problemas = [`Could not check the guard: ${e.message}`];
   }
   return { ok: !problemas.length, problemas: problemas.map(visible) };
 }

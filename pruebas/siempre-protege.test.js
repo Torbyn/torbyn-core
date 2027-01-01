@@ -26,11 +26,11 @@ const codigos = (texto) => [...texto.matchAll(/^([0-9a-f]{8}) /gm)].map((m) => m
 
 test('recién instalado ya pregunta y bloquea, y no hay orden que lo apague', async () => {
   const { p, correr, pedir, frases } = consola();
-  assert.match((await correr('instalar', p.raiz)).texto, /Ya protege/);
-  assert.match(pedir('Bash', { command: 'npm test' }).motivo, /EN COLA/);
-  assert.match(pedir('Bash', { command: 'cat ~/.ssh/id_rsa' }).motivo, /BLOQUEADO/);
+  assert.match((await correr('instalar', p.raiz)).texto, /Protecting now/);
+  assert.match(pedir('Bash', { command: 'npm test' }).motivo, /QUEUED/);
+  assert.match(pedir('Bash', { command: 'cat ~/.ssh/id_rsa' }).motivo, /BLOCKED/);
   const antes = frases();
-  for (const argv of [['modo', p.raiz, 'observar'], ['mode', p.raiz, 'observe'], ['modo', p.raiz]]) assert.match((await correr(...argv)).texto, /^Uso:/);
+  for (const argv of [['modo', p.raiz, 'observar'], ['mode', p.raiz, 'observe'], ['modo', p.raiz]]) assert.match((await correr(...argv)).texto, /^Usage:/);
   assert.strictEqual(frases(), antes);
 });
 
@@ -51,7 +51,7 @@ test('quien actualiza queda protegido, con sus reglas; los demás proyectos tamb
   const b = consola({ datos: a.p.datos });
   for (const x of [a, b]) assert.strictEqual((await x.correr('instalar', x.p.raiz)).codigo, 0);
   const viejas = [a, b].map((x) => envejecer(x.dir(), a.p.datos));
-  for (const x of [a, b]) assert.match(x.pedir('Bash', { command: 'npm test' }).motivo, /EN COLA/);
+  for (const x of [a, b]) assert.match(x.pedir('Bash', { command: 'npm test' }).motivo, /QUEUED/);
 
   assert.strictEqual((await a.correr('instalar', a.p.raiz)).codigo, 0);
   const nuevas = fs.readFileSync(path.join(a.dir(), 'reglas.json'), 'utf8');
@@ -60,7 +60,7 @@ test('quien actualiza queda protegido, con sus reglas; los demás proyectos tamb
   assert.strictEqual(fs.readFileSync(path.join(b.dir(), 'reglas.json'), 'utf8'), viejas[1]);
   for (const x of [a, b]) {
     assert.deepStrictEqual(revisar(x.dir()), { ok: true, problemas: [] });
-    assert.match(x.pedir('Bash', { command: 'npm run otra' }).motivo, /EN COLA/);
+    assert.match(x.pedir('Bash', { command: 'npm run otra' }).motivo, /QUEUED/);
     assert.strictEqual(x.pedir('WebSearch', { query: 'x' }).stdout, ''); // su propia regla sigue valiendo
   }
   assert.strictEqual((await b.correr('desinstalar', b.p.raiz)).codigo, 0); // sin reinstalar antes
@@ -84,19 +84,19 @@ test('cada clase de pregunta se puede aprobar, y pasa una vez, o negar', async (
   ];
   for (const [tool, input] of preguntas) {
     const cual = `${tool} ${JSON.stringify(input)}`;
-    assert.match(pedir(tool, input).motivo ?? 'PASÓ', /EN COLA/, cual);
+    assert.match(pedir(tool, input).motivo ?? 'PASÓ', /QUEUED/, cual);
     const [codigo, ...mas] = codigos((await correr('pendientes')).texto);
     assert.ok(codigo && !mas.length, cual);
     const a = await correr('aprobar', codigo);
     assert.strictEqual(a.codigo, 0, `${cual}: ${a.texto}`);
     assert.strictEqual(pedir(tool, input).stdout, '', cual);
-    assert.match(pedir(tool, input).motivo ?? 'PASÓ', /EN COLA/, cual);
+    assert.match(pedir(tool, input).motivo ?? 'PASÓ', /QUEUED/, cual);
     assert.strictEqual((await correr('negar', codigos((await correr('pendientes')).texto)[0])).codigo, 0, cual);
-    assert.match(pedir(tool, input).motivo ?? 'PASÓ', /RECHAZÓ/, cual);
-    assert.match(pedir(tool, input, { session_id: 'otra' }).motivo ?? 'PASÓ', /EN COLA/, cual); // en otra sesión se puede volver a pedir
+    assert.match(pedir(tool, input).motivo ?? 'PASÓ', /DENIED/, cual);
+    assert.match(pedir(tool, input, { session_id: 'otra' }).motivo ?? 'PASÓ', /QUEUED/, cual); // en otra sesión se puede volver a pedir
     await correr('negar', codigos((await correr('pendientes')).texto)[0]);
   }
-  assert.strictEqual((await correr('pendientes')).texto, 'Nada espera tu decisión.');
+  assert.strictEqual((await correr('pendientes')).texto, 'Nothing is waiting for your decision.');
 });
 
 test('con la cola llena se avisa a la persona, y al negar una se vuelve a preguntar', async () => {
@@ -105,13 +105,13 @@ test('con la cola llena se avisa a la persona, y al negar una se vuelve a pregun
   const cola = util.abrirCola(dir());
   for (let i = 0; i < 50; i++) assert.strictEqual(cola.pedir({ id: sha256(`i${i}`), base: sha256(`b${i}`), sesion: 's', herramienta: 'Bash', entrada: { command: `x${i}` }, resumen: `x${i}`, cwd: p.raiz, archivos: [] }), 'nueva');
   const llena = pedir('Bash', { command: 'npm test' });
-  assert.match(llena.motivo, /cola está llena/);
-  assert.match(JSON.parse(llena.stdout).systemMessage, /torbyn pendientes/);
+  assert.match(llena.motivo, /queue is full/);
+  assert.match(JSON.parse(llena.stdout).systemMessage, /torbyn pending/);
   assert.strictEqual(pedir('Bash', { command: 'ls' }).stdout, ''); // lo permitido sigue
   const antes = frases();
   assert.strictEqual((await correr('negar', codigos((await correr('pendientes')).texto)[0])).codigo, 0);
   assert.strictEqual(frases(), antes); // negar no pide la frase
-  assert.match(pedir('Bash', { command: 'npm test' }).motivo, /EN COLA/);
+  assert.match(pedir('Bash', { command: 'npm test' }).motivo, /QUEUED/);
 });
 
 test('se quita con preguntas a medias; y sin la frase, borrando la llave', async () => {
@@ -130,7 +130,7 @@ test('se quita con preguntas a medias; y sin la frase, borrando la llave', async
     assert.strictEqual(frases() - antes, olvidada ? 0 : 1);
     assert.strictEqual(fs.readFileSync(p.local, 'utf8'), ajustes);
     assert.ok(fs.existsSync(path.join(dir(), 'reglas.json')));
-    assert.match((await correr('estado')).texto, /no está instalado/);
+    assert.match((await correr('estado')).texto, /is not installed/);
     assert.strictEqual((await correr('instalar', p.raiz)).codigo, 0); // y se puede volver a poner
   }
 });

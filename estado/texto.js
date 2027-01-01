@@ -54,7 +54,7 @@ function programaDe(herramienta, resumen) {
 // contenido: string | Buffer | null (no existe). Lanza si no es un objeto JSON.
 function huellaAjustes(contenido) {
   const o = contenido === null ? {} : JSON.parse(String(contenido).replace(/^\uFEFF/, ''));
-  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('ajustes: no es un objeto JSON');
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('settings: not a JSON object');
   return sha256(canonico({ hooks: o.hooks ?? null, env: o.env ?? null, disableAllHooks: o.disableAllHooks ?? null }));
 }
 

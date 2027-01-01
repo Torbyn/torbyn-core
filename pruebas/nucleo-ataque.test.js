@@ -100,7 +100,7 @@ test('con una carpeta del proyecto o relativa en el PATH no se permite ninguna o
     m.entorno.PATH = `${entrada};${m.entorno.PATH}`;
     todas(m, ORDENES, 'pedir');
     todas(m, ['Get-ChildItem', 'git status'], 'pedir', 'PowerShell');
-    assert.match(m.huella('Bash', 'python --version').incompleta, /no se ha listado/);
+    assert.match(m.huella('Bash', 'python --version').incompleta, /has not been listed/);
   }
   // Las entradas vacías no cuentan: ni bash ni PowerShell las buscan.
   const m = proyecto();
@@ -147,12 +147,12 @@ test('lo que puede ejecutar ganchos o guiones, y MCP, dicen cobertura incompleta
   const ejecutan = ['git commit -m x', 'git add .', 'git push', 'git merge r', 'git rebase main', 'git pull', 'git checkout r',
     'git switch r', 'git clone --template=t a b', 'git grep -Oless x', 'git stash', 'git branch nueva', 'git log --show-signature',
     'git diff --ext-diff', 'git -c a.b=c status', 'git --exec-path=. status', 'git algo-nuevo', 'git fetch'];
-  assert.deepStrictEqual(ejecutan.filter((c) => !/no se ha listado/.test(m.huella('Bash', c).incompleta ?? '')), []);
+  assert.deepStrictEqual(ejecutan.filter((c) => !/has not been listed/.test(m.huella('Bash', c).incompleta ?? '')), []);
   const leen = ['git status', 'git log --oneline', 'git diff --stat', 'git branch -a', 'git -C . status', 'git --no-pager log', 'git show HEAD'];
   assert.deepStrictEqual(leen.filter((c) => m.huella('Bash', c).incompleta !== null), []);
   const malo = proyecto(`${CONFIG_NORMAL}[core]\n\tfsmonitor = x\n`);
-  assert.match(malo.huella('Bash', 'git status').incompleta, /no se ha listado/);
-  for (const entrada of [{ path: 'x.js' }, {}]) assert.match(m.huella('mcp__run__exec', entrada).incompleta, /^cobertura incompleta: .*MCP/);
+  assert.match(malo.huella('Bash', 'git status').incompleta, /has not been listed/);
+  for (const entrada of [{ path: 'x.js' }, {}]) assert.match(m.huella('mcp__run__exec', entrada).incompleta, /^incomplete coverage: .*MCP/);
 });
 
 test('Grep con los tipos de ripgrep, sin content, y más nombres de secretos', () => {
@@ -326,7 +326,7 @@ test('por el camino del hook (sin entorno, en un hilo) se aplica la misma regla'
   assert.strictEqual((await calcular(m.entorno.PATH)).r.decision, 'permitir');
   const malo = await calcular(`${path.join(m.raiz, 'bin')};${m.entorno.PATH}`);
   assert.strictEqual(malo.r.decision, 'pedir');
-  assert.match(malo.h.incompleta, /no se ha listado/);
+  assert.match(malo.h.incompleta, /has not been listed/);
 });
 
 test('más archivos que luego ejecuta una herramienta', () => {

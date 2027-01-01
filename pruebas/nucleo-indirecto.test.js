@@ -169,8 +169,8 @@ test('un programa que no se puede saber se marca como riesgo; uno resuelto, no',
 test('con el hook: bloquea la orden escondida y pregunta por la desconocida', () => {
   const p = util.proyecto();
   const correr = (command) => util.correrHook(p.dir, util.evento('PowerShell', { command }, { cwd: p.raiz }));
-  assert.match(correr(`$t='${T}'; & $t reglas . aceptar`).motivo, /BLOQUEADO/);
-  assert.match(correr('& $exe --version').motivo, /EN COLA/);
+  assert.match(correr(`$t='${T}'; & $t reglas . aceptar`).motivo, /BLOCKED/);
+  assert.match(correr('& $exe --version').motivo, /QUEUED/);
 });
 
 test('no se atasca con órdenes largas preparadas para ello', () => {

@@ -63,7 +63,7 @@ test('sin hilo y fuera de plazo: niega, lo anota y no gasta la aprobación', () 
   const r = p.correr(orden());
   assert.strictEqual(r.codigo, 0, r.stderr);
   assert.strictEqual(r.decision, 'deny', r.stdout);
-  assert.match(r.motivo, /tardó demasiado/);
+  assert.match(r.motivo, /took too long/);
   assert.strictEqual(p.eventos()[0].decision.regla, 'fijo:plazo');
   assert.ok(p.eventos().every((e) => !['sin_objecion', 'pasada_con_aprobacion'].includes(e.decision?.aplicada)));
   fs.rmSync(marca);
@@ -74,11 +74,11 @@ test('sin hilo y fuera de plazo: niega, lo anota y no gasta la aprobación', () 
 test('el evento de dejar pasar dice que Torbyn no se opuso, no que se ejecutara', () => {
   const p = montar('');
   p.correr(p.pre('Bash', { command: 'pwd' }));
-  assert.match(p.eventos()[0].decision.motivo, /^Torbyn no se opuso: /);
+  assert.match(p.eventos()[0].decision.motivo, /^Torbyn did not object: /);
   p.correr(p.pre('Bash', { command: 'npm test' }));
   util.abrirCola(p.dir).aprobar(util.abrirCola(p.dir).listar()[0].id, { canal: 'terminal' });
   p.correr(p.pre('Bash', { command: 'npm test' }));
-  assert.match(p.eventos()[0].decision.motivo, /^Torbyn no se opuso porque lo aprobaste: /);
+  assert.match(p.eventos()[0].decision.motivo, /^Torbyn did not object because you approved it: /);
 });
 
 test('PostToolUseFailure queda como ejecutada con fallo; PostToolUse, sin él', () => {

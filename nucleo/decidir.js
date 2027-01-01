@@ -94,7 +94,7 @@ function protegen(rutas, ctx) {
       .some((q) => casa(rutasDe(g, reglas), q, { raiz, datos, usuario }))));
 }
 
-// Palabras que un segmento borra, mueve o sobrescribe.
+// Palabras que un segmento deletes, moves or overwrites.
 function destruidas(seg) {
   const { nombres } = ejecutados(seg);
   const argumentos = seg.filter((p) => !p.red);
@@ -149,18 +149,18 @@ function cadenas(valor, clave = '', salida = [], hondo = 0) {
 function mirarMcp(herramienta, entrada, cwd, ctx) {
   if (!herramienta.startsWith('mcp__') || MCP_LEE.test(herramienta.split('__').pop())) return [];
   const llaman = ordenesMcp(entrada).some((s) => ['bash', 'powershell'].some((d) => indirecta(s, d, [cwd], ctx).motivo))
-    ? ctx.reglas.reglas.filter((g) => g.programas?.includes('torbyn')).map((g) => hallazgo(g, `pide ejecutar torbyn (${g.id})`)) : [];
+    ? ctx.reglas.reglas.filter((g) => g.programas?.includes('torbyn')).map((g) => hallazgo(g, `asks to run torbyn (${g.id})`)) : [];
   return llaman.concat(cadenas(entrada).flatMap((c) => {
     const r = resolver(c, { cwd, usuario: ctx.usuario });
-    return protegen(lecturas(c, { cwd, usuario: ctx.usuario }), ctx).map((g) => hallazgo(g, `puede cambiar ${corto(r.lex)} (regla ${g.id})`));
+    return protegen(lecturas(c, { cwd, usuario: ctx.usuario }), ctx).map((g) => hallazgo(g, `may change ${corto(r.lex)} (rule ${g.id})`));
   }));
 }
 
 function mirarOrden(herramienta, entrada, cwd, ctx) {
   const vistos = [];
   const orden = entrada.command;
-  if (entrada.run_in_background) vistos.push(fijo('segundo-plano', 'pide ejecutarse en segundo plano'));
-  if (entrada.dangerouslyDisableSandbox) vistos.push(fijo('sin-sandbox', 'pide quitar la sandbox'));
+  if (entrada.run_in_background) vistos.push(fijo('segundo-plano', 'asks to run in the background'));
+  if (entrada.dangerouslyDisableSandbox) vistos.push(fijo('sin-sandbox', 'asks to turn off the sandbox'));
   if (typeof orden !== 'string' || !orden.trim()) return { deRegla: [], vistos };
 
   const { reglas, raiz, datos, usuario } = ctx;
@@ -169,8 +169,8 @@ function mirarOrden(herramienta, entrada, cwd, ctx) {
   const mirada = dialecto === 'bash' ? sinCuerpo(orden) : orden;
   const a = analizar(mirada, dialecto);
   const larga = orden.length > MAX_ORDEN || a.segmentos.reduce((n, seg) => n + seg.length, 0) > MAX_PALABRAS;
-  if (larga) vistos.push(fijo('tamano', 'orden demasiado larga para revisarla entera'));
-  if (/\\\\[^\\\s"'$]+\\|::\$/.test(orden)) vistos.push(fijo('ruta-rara', 'usa una ruta de red o un flujo alternativo'));
+  if (larga) vistos.push(fijo('tamano', 'command too long to check in full'));
+  if (/\\\\[^\\\s"'$]+\\|::\$/.test(orden)) vistos.push(fijo('ruta-rara', 'uses a network path or an alternate stream'));
 
   const memo = new Map(); // lo ya preguntado al disco
   const hechas = new Map(); // carpeta y palabra -> ruta resuelta
@@ -213,38 +213,38 @@ function mirarOrden(herramienta, entrada, cwd, ctx) {
 
   const permitida = reglaQuePermite(orden, dialecto, cwd, ctx);
   const oculta = permitida ? { motivo: null, desconocido: false } : indirecta(mirada, dialecto, desde, ctx);
-  if (oculta.desconocido) vistos.push(fijo('programa-desconocido', 'no se puede saber qué programa ejecuta'));
+  if (oculta.desconocido) vistos.push(fijo('programa-desconocido', 'cannot tell which program it runs'));
   const deRegla = [];
   for (const g of reglas.reglas) {
     if (g.decision === 'permitir') {
-      if (g === permitida) deRegla.push(hallazgo(g, `orden de la lista permitida (${g.id})`));
+      if (g === permitida) deRegla.push(hallazgo(g, `command on the allowed list (${g.id})`));
       continue;
     }
-    if (g.herramientas?.includes(herramienta)) deRegla.push(hallazgo(g, `herramienta de la regla ${g.id}`));
+    if (g.herramientas?.includes(herramienta)) deRegla.push(hallazgo(g, `tool named by rule ${g.id}`));
     if (g.regex && !larga && g.regex.some((e) => new RegExp(e, 'im').test(orden))) {
-      deRegla.push(hallazgo(g, `la orden casa con la regla ${g.id}`));
+      deRegla.push(hallazgo(g, `the command matches rule ${g.id}`));
     }
     const programas = g.programas?.map((p) => p.toLowerCase());
     if (programas && a.programas.some((p) => programas.includes(p))) {
-      deRegla.push(hallazgo(g, `ejecuta un programa protegido (${g.id})`));
+      deRegla.push(hallazgo(g, `runs a protected program (${g.id})`));
     } else if (oculta.motivo && programas?.includes('torbyn')) deRegla.push(hallazgo(g, `${oculta.motivo} (${g.id})`));
     if (g.rutas) {
       const patrones = rutasDe(g, reglas);
       const tocada = rutas(g.operacion === 'escribir' ? escritas : todas)
         .find((r) => casa(patrones, r.abs, { raiz, datos, usuario }) || casa(patrones, r.lex, { raiz, datos, usuario }));
-      if (tocada) deRegla.push(hallazgo(g, `toca ${corto(tocada.lex)} (regla ${g.id})`));
+      if (tocada) deRegla.push(hallazgo(g, `touches ${corto(tocada.lex)} (rule ${g.id})`));
     }
   }
 
   const protege = (posiblesRutas, verbo, nombre) => {
-    for (const g of protegen(posiblesRutas, ctx)) deRegla.push(hallazgo(g, `${verbo} ${corto(nombre)} (regla ${g.id})`));
+    for (const g of protegen(posiblesRutas, ctx)) deRegla.push(hallazgo(g, `${verbo} ${corto(nombre)} (rule ${g.id})`));
   };
   const existe = (p) => { try { return fs.existsSync(p); } catch { return false; } };
   for (const seg of a.segmentos) {
     for (const r of destruidas(seg).flatMap(rutasDePalabra)) {
       // 'carpeta/*' destruye lo de dentro de la carpeta.
       const [abs, lex] = [r.abs, r.lex].map((p) => p?.replace(/\\(\*|\*\.\*)$/, ''));
-      protege([abs, lex, ...alcanza(r.lex ?? '', dialecto)], 'borra, mueve o sobrescribe', r.lex);
+      protege([abs, lex, ...alcanza(r.lex ?? '', dialecto)], 'deletes, moves or overwrites', r.lex);
     }
     const limite = limpiaGit(seg);
     if (limite) {
@@ -252,13 +252,13 @@ function mirarOrden(herramienta, entrada, cwd, ctx) {
         ? limite.flatMap((p) => desde.map((base) => conUsuario(p, base).abs)).filter(Boolean)
         : [raiz, ...desde];
       const ajustes = carpetas.flatMap((d) => [d, path.join(d, '.claude')]).filter((d) => path.basename(d).toLowerCase() === '.claude' && existe(d));
-      protege(ajustes, 'puede borrar', path.join(raiz, '.claude'));
+      protege(ajustes, 'may delete', path.join(raiz, '.claude'));
     }
   }
   if (rutas(escritas).some((r) => enEntornoVirtual(r.abs, raiz))) {
-    vistos.push(fijo('entorno-virtual', 'puede escribir en un entorno virtual de Python'));
+    vistos.push(fijo('entorno-virtual', 'may write to a Python virtual environment'));
   }
-  if (sobran && !larga) vistos.push(fijo('tamano', 'demasiadas rutas para revisarlas todas'));
+  if (sobran && !larga) vistos.push(fijo('tamano', 'too many paths to check them all'));
   return { deRegla, vistos };
 }
 
@@ -343,13 +343,13 @@ function mirarArchivo(herramienta, entrada, cwd, ctx) {
     const opaco = llavesOpacas(patron);
     patrones = opaco ? [patron] : llaves(patron);
     if (opaco || patrones.some((x) => /^([\\/~$%]|[A-Za-z]:)/.test(x) || x.includes('..'))) {
-      vistos.push(fijo('glob', 'patrón de búsqueda que puede salir de la carpeta'));
+      vistos.push(fijo('glob', 'search pattern that may leave the folder'));
     }
   }
   if (typeof pedida !== 'string' || !pedida) return { deRegla, vistos };
 
   const r = resolver(pedida, { cwd, usuario });
-  if (r.rara) vistos.push(fijo('ruta-rara', `ruta rara: ${r.rara}`));
+  if (r.rara) vistos.push(fijo('ruta-rara', `unusual path: ${r.rara}`));
   const tocadas = lecturas(pedida, { cwd, usuario });
   for (const patron of patrones) {
     // La parte fija del patrón: para que un bloqueo la reconozca.
@@ -367,7 +367,7 @@ function mirarArchivo(herramienta, entrada, cwd, ctx) {
     if (g.decision === 'permitir') {
       if (g.herramientas && !porNombre) continue;
       if (g.rutas ? !r.rara && casa(rutasDe(g, reglas), r.abs, { raiz, datos, usuario }) : porNombre) {
-        deRegla.push(hallazgo(g, `permitido por la regla ${g.id}`));
+        deRegla.push(hallazgo(g, `allowed by rule ${g.id}`));
       }
       continue;
     }
@@ -377,11 +377,11 @@ function mirarArchivo(herramienta, entrada, cwd, ctx) {
 
   if (operacion === 'escribir') {
     const ajuste = loEjecutaUnAjuste(r.abs, ctx);
-    if (ajuste) vistos.push(fijo('ejecucion-diferida', `Claude Code puede ejecutar ese archivo por su cuenta: lo nombra ${corto(ajuste)}`));
-    if (enEntornoVirtual(r.abs, raiz)) vistos.push(fijo('entorno-virtual', 'escribe en un entorno virtual de Python'));
+    if (ajuste) vistos.push(fijo('ejecucion-diferida', `Claude Code may run that file on its own: it is named in ${corto(ajuste)}`));
+    if (enEntornoVirtual(r.abs, raiz)) vistos.push(fijo('entorno-virtual', 'writes to a Python virtual environment'));
     try {
       const st = fs.statSync(r.abs);
-      if (st.isFile() && st.nlink > 1) vistos.push(fijo('enlace-duro', 'el archivo tiene enlaces duros'));
+      if (st.isFile() && st.nlink > 1) vistos.push(fijo('enlace-duro', 'the file has hard links'));
     } catch { /* aún no existe */ }
   }
 
@@ -391,8 +391,8 @@ function mirarArchivo(herramienta, entrada, cwd, ctx) {
     try { esCarpeta = fs.statSync(r.abs).isDirectory(); } catch { /* no existe */ }
     const secreto = esCarpeta ? secretoAlAlcance(r.abs, alcanceGrep(entrada), cwd, ctx) : null;
     if (secreto) {
-      const que = secreto === '?' ? 'la carpeta es demasiado grande para descartar secretos' : `la búsqueda puede mostrar ${corto(secreto)}`;
-      vistos.push(fijo('grep-secretos', `${que}; repítela con type (p. ej. js) o glob (p. ej. *.js) que no alcance secretos`));
+      const que = secreto === '?' ? 'the folder is too large to rule out secrets' : `the search may show ${corto(secreto)}`;
+      vistos.push(fijo('grep-secretos', `${que}; repeat it with a type (e.g. js) or glob (e.g. *.js) that does not reach secrets`));
     }
   }
   return { deRegla, vistos };
@@ -410,11 +410,11 @@ function decidir(ev, { raiz, datos, usuario, reglas, entorno = process.env }) {
   else if (Object.hasOwn(ARCHIVO, herramienta)) mirado = mirarArchivo(herramienta, entrada, cwd, ctx);
   else {
     const porNombre = reglas.reglas.filter((g) => g.herramientas?.includes(herramienta))
-      .map((g) => hallazgo(g, `herramienta ${corto(herramienta)} (regla ${g.id})`));
+      .map((g) => hallazgo(g, `tool ${corto(herramienta)} (rule ${g.id})`));
     mirado = { deRegla: [...porNombre, ...mirarMcp(herramienta, entrada, cwd, ctx)], vistos: [] };
   }
   if ((herramienta === 'Agent' || herramienta === 'Task') && entrada.isolation) {
-    mirado.vistos.push(fijo('isolation', 'subagente en otra copia del proyecto o en la nube'));
+    mirado.vistos.push(fijo('isolation', 'subagent in another copy of the project or in the cloud'));
   }
 
   // Orden de desempate: reglas del archivo, casos fijos y, si ninguna regla casó, porDefecto.
@@ -422,7 +422,7 @@ function decidir(ev, { raiz, datos, usuario, reglas, entorno = process.env }) {
   if (!mirado.deRegla.length) {
     todos.push({
       decision: reglas.porDefecto, regla: 'por-defecto', deTorbyn: false,
-      motivo: `no hay regla que permita ${corto(herramienta)} así`,
+      motivo: `no rule allows ${corto(herramienta)} like this`,
     });
   }
   const gana = todos.reduce((a, b) => (PESO[b.decision] > PESO[a.decision] ? b : a));

@@ -18,7 +18,7 @@ function registrar(dir, datosEvento, { entrada, sellador = null } = {}) {
   if (sellador) {
     evento = sellador.sellar(evento, { entrada, dirProyecto: dir });
     if (!evento || typeof evento !== 'object' || typeof evento.then === 'function') {
-      throw new Error('registro: el sellador no devolvió un evento');
+      throw new Error('log: the sealer did not return an event');
     }
   }
   const carpeta = path.join(dir, 'eventos');

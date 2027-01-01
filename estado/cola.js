@@ -20,7 +20,11 @@ const CADUCA_PENDIENTE_MS = 24 * 60 * 60 * 1000;
 const CADUCA_APROBACION_MS = 30 * 60 * 1000;
 const A_MEDIAS_MS = 60 * 1000; // sin terminar pasado esto: quien resolvía murió
 
-const fallo = (codigo) => Object.assign(new Error(`cola: ${codigo}`), { codigo });
+const MENSAJES = {
+  'id-invalido': 'invalid code', 'ya-resuelta': 'it was already answered', 'sin-firma': 'missing signature',
+  'no-pendiente': 'it is no longer waiting', caducada: 'it has expired',
+};
+const fallo = (codigo) => Object.assign(new Error(`queue: ${MENSAJES[codigo] ?? codigo}`), { codigo });
 
 function validar(id) {
   if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) throw fallo('id-invalido');
@@ -102,7 +106,7 @@ function abrir(dir, { ahora = Date.now, sellador = null, firmar = null } = {}) {
   function ver(id) {
     const solicitud = leerJson(enCola(id));
     if (!solicitud) return null;
-    if (solicitud.id !== id) throw new Error('cola: la solicitud no corresponde a su archivo');
+    if (solicitud.id !== id) throw new Error('queue: the request does not match its file');
     const res = leerJson(resolucion(id));
     let estado;
     if (!res || abandonada(solicitud, res)) estado = vencida(solicitud.caduca) ? 'muerta' : 'pendiente';

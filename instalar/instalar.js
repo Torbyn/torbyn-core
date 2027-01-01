@@ -25,7 +25,7 @@ function entenderAjustes(bytes, f) {
   if (bytes === null) return {};
   let o = null;
   try { o = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')); } catch { /* se trata abajo */ }
-  if (!c.esObjeto(o)) throw c.fallo('ajustes', `No entiendo ${f}: no es un objeto JSON. Corrígelo y repite.`);
+  if (!c.esObjeto(o)) throw c.fallo('ajustes', `Cannot understand ${f}: it is not a JSON object. Fix it and try again.`);
   return o;
 }
 
@@ -60,17 +60,17 @@ function poner(ajustes, hookCmd) {
   const P = { type: 'command', command: c.CMD, args: ['/d', '/c', hookCmd], timeout: 10 };
   const H = { ...P, onFailure: 'block' };
   o.hooks ??= {};
-  if (!c.esObjeto(o.hooks)) throw c.fallo('ajustes', 'En settings.local.json, "hooks" no es un objeto. Corrígelo y repite.');
+  if (!c.esObjeto(o.hooks)) throw c.fallo('ajustes', 'In settings.local.json, "hooks" is not an object. Fix it and try again.');
   for (const e of EVENTOS) {
     o.hooks[e] ??= [];
-    if (!Array.isArray(o.hooks[e])) throw c.fallo('ajustes', `En settings.local.json, "hooks.${e}" no es una lista. Corrígelo y repite.`);
+    if (!Array.isArray(o.hooks[e])) throw c.fallo('ajustes', `In settings.local.json, "hooks.${e}" is not a list. Fix it and try again.`);
     const grupo = { hooks: [e.startsWith('PostToolUse') ? P : H] };
     o.hooks[e].push(e.includes('ToolUse') ? { matcher: '*', ...grupo } : grupo);
   }
   o.permissions ??= {};
-  if (!c.esObjeto(o.permissions)) throw c.fallo('ajustes', 'En settings.local.json, "permissions" no es un objeto. Corrígelo y repite.');
+  if (!c.esObjeto(o.permissions)) throw c.fallo('ajustes', 'In settings.local.json, "permissions" is not an object. Fix it and try again.');
   o.permissions.deny ??= [];
-  if (!Array.isArray(o.permissions.deny)) throw c.fallo('ajustes', 'En settings.local.json, "permissions.deny" no es una lista. Corrígelo y repite.');
+  if (!Array.isArray(o.permissions.deny)) throw c.fallo('ajustes', 'In settings.local.json, "permissions.deny" is not a list. Fix it and try again.');
   if (!o.permissions.deny.includes(DENEGAR)) o.permissions.deny.push(DENEGAR);
   return o;
 }
@@ -117,7 +117,7 @@ function compartidoLimpio(f, bytes, datos) {
   let ajustes;
   try { ajustes = entenderAjustes(bytes, f); } catch { return null; }
   if (!idsDeHooks(ajustes, datos).size) return null;
-  if (fs.lstatSync(f).isSymbolicLink()) throw c.fallo('carpeta', `${f} es un enlace y tiene hooks de Torbyn. Quítalos a mano: Torbyn no escribe a través de enlaces.`);
+  if (fs.lstatSync(f).isSymbolicLink()) throw c.fallo('carpeta', `${f} is a link and has Torbyn hooks. Remove them by hand: Torbyn does not write through links.`);
   return `${JSON.stringify(quitar(ajustes, {}, datos), null, 2)}\n`;
 }
 
@@ -156,34 +156,34 @@ function actualizarHuellas(datos, huellasBin, firmante) {
 // había. git: lo que devuelve ignorar().
 function instalar(raizPedida, opciones) {
   const { datos: datosPedidos, usuario: usuarioPedido, node, versionClaude, gestionados, versionNode = process.versions.node } = opciones;
-  if (!opciones.firmante) throw c.fallo('sin-firma', 'Hace falta tu frase secreta.');
-  if (!(parseInt(versionNode, 10) >= c.NODE_MINIMO)) throw c.fallo('version', `Node ${versionNode} es demasiado antiguo: hace falta ${c.NODE_MINIMO} o posterior.`);
+  if (!opciones.firmante) throw c.fallo('sin-firma', 'Your passphrase is needed.');
+  if (!(parseInt(versionNode, 10) >= c.NODE_MINIMO)) throw c.fallo('version', `Node ${versionNode} is too old: ${c.NODE_MINIMO} or later is needed.`);
   if (!c.versionValida(versionClaude)) {
     throw c.fallo('version', versionClaude
-      ? `Claude Code ${versionClaude} es demasiado antiguo: hace falta ${c.VERSION_MINIMA} o posterior.`
-      : `No encuentro Claude Code en el PATH: hace falta ${c.VERSION_MINIMA} o posterior.`);
+      ? `Claude Code ${versionClaude} is too old: ${c.VERSION_MINIMA} or later is needed.`
+      : `Could not find Claude Code in PATH: ${c.VERSION_MINIMA} or later is needed.`);
   }
   for (const p of [datosPedidos, node]) {
-    if (!rutaValida(p) || !path.isAbsolute(p)) throw c.fallo('ruta', `Torbyn no puede funcionar desde esta ruta: ${p}. Lleva caracteres que cmd.exe interpreta.`);
+    if (!rutaValida(p) || !path.isAbsolute(p)) throw c.fallo('ruta', `Torbyn cannot work from this path: ${p}. It has characters that cmd.exe interprets.`);
   }
-  if (!fs.existsSync(node)) throw c.fallo('ruta', `No existe ${node}.`);
+  if (!fs.existsSync(node)) throw c.fallo('ruta', `${node} does not exist.`);
   let raiz;
-  try { raiz = fs.realpathSync.native(raizPedida); } catch { throw c.fallo('carpeta', `No existe la carpeta ${raizPedida}.`); }
-  if (!fs.statSync(raiz).isDirectory()) throw c.fallo('carpeta', `${raiz} no es una carpeta.`);
+  try { raiz = fs.realpathSync.native(raizPedida); } catch { throw c.fallo('carpeta', `The folder ${raizPedida} does not exist.`); }
+  if (!fs.statSync(raiz).isDirectory()) throw c.fallo('carpeta', `${raiz} is not a folder.`);
   const usuario = c.realODada(usuarioPedido);
-  if (dentro(usuario, raiz)) throw c.fallo('carpeta', 'Esa carpeta contiene tu carpeta de usuario. Instala en la carpeta de un proyecto.');
+  if (dentro(usuario, raiz)) throw c.fallo('carpeta', 'That folder contains your user folder. Install in a project folder.');
 
   const apagado = c.apagadoPorGestionados(gestionados);
   if (apagado) throw c.fallo('hooks-desactivados', apagado);
   const f = rutasAjustes(raiz, usuario);
   const real = c.realODada(path.dirname(f.local));
-  if (fs.existsSync(path.dirname(f.local)) && !dentro(real, raiz)) throw c.fallo('carpeta', `La carpeta .claude del proyecto lleva a ${real}. Torbyn no escribe fuera del proyecto.`);
-  if (fs.lstatSync(f.local, { throwIfNoEntry: false })?.isSymbolicLink()) throw c.fallo('carpeta', `${f.local} es un enlace. Torbyn no escribe a través de enlaces.`);
+  if (fs.existsSync(path.dirname(f.local)) && !dentro(real, raiz)) throw c.fallo('carpeta', `The .claude folder of the project leads to ${real}. Torbyn does not write outside the project.`);
+  if (fs.lstatSync(f.local, { throwIfNoEntry: false })?.isSymbolicLink()) throw c.fallo('carpeta', `${f.local} is a link. Torbyn does not write through links.`);
 
-  if (dentro(raiz, c.realODada(datosPedidos))) throw c.fallo('carpeta', 'Esa es la carpeta de datos de Torbyn.');
+  if (dentro(raiz, c.realODada(datosPedidos))) throw c.fallo('carpeta', 'That is the Torbyn data folder.');
   fs.mkdirSync(datosPedidos, { recursive: true });
   const datos = fs.realpathSync.native(datosPedidos);
-  if (!rutaValida(datos)) throw c.fallo('ruta', `Torbyn no puede funcionar desde esta ruta: ${datos}.`);
+  if (!rutaValida(datos)) throw c.fallo('ruta', `Torbyn cannot work from this path: ${datos}.`);
   return c.conCandado(datos, () => {
     let reglasSinComprobar = false;
     for (let intento = 0; intento < 3; intento++) {
@@ -191,7 +191,7 @@ function instalar(raizPedida, opciones) {
       reglasSinComprobar ||= r.reglasSinComprobar;
       if (r.hecho) return { id: r.id, dir: r.dir, reglasSinComprobar, git: ignorar(raiz) };
     }
-    throw c.fallo('ocupado', 'Los ajustes de Claude Code cambian mientras se instala. Cierra sus sesiones en este proyecto y repite.');
+    throw c.fallo('ocupado', 'The Claude Code settings keep changing during the install. Close its sessions in this project and try again.');
   });
 }
 
@@ -201,7 +201,7 @@ function intentar({ raiz, usuario, datos, f, node, firmante, claude = null }) {
   const bytes = leer();
   const ajustes = Object.fromEntries(Object.entries(f).map(([k, ruta]) => [k, entenderAjustes(bytes[k], ruta)]));
   for (const k of Object.keys(f)) {
-    if (ajustes[k].disableAllHooks) throw c.fallo('hooks-desactivados', `${f[k]} tiene "disableAllHooks". Quítalo: con él, Torbyn no vería nada.`);
+    if (ajustes[k].disableAllHooks) throw c.fallo('hooks-desactivados', `${f[k]} has "disableAllHooks". Remove it: with it, Torbyn would see nothing.`);
   }
   const id = c.idDe(raiz);
   const dir = c.dirDe(datos, id);
@@ -212,7 +212,7 @@ function intentar({ raiz, usuario, datos, f, node, firmante, claude = null }) {
   const reinstala = fs.existsSync(path.join(dir, 'proyecto.json'));
   const reglasPrevias = c.leerBytes(fReglas);
   if (previo.intacto && reglasPrevias && sha256(reglasPrevias) !== previo.proyecto.reglasHuella) {
-    throw c.fallo('alterado', `Las reglas cambiaron fuera de Torbyn. Revisa ${fReglas} y ejecuta: torbyn reglas "${raiz}" aceptar`);
+    throw c.fallo('alterado', `The rules were changed outside Torbyn. Review ${fReglas} and run: torbyn rules "${raiz}" accept`);
   }
   // Un proyecto.json alterado se rehace entero: de él no se aprovecha nada.
   const reglasSinComprobar = reinstala && !previo.intacto && reglasPrevias !== null;
@@ -258,7 +258,7 @@ function intentar({ raiz, usuario, datos, f, node, firmante, claude = null }) {
     }, firmante);
     // Los ajustes van al final: si el hook no funciona, Claude Code no llega a depender de él.
     const problema = c.autoprueba(dir, raiz);
-    if (problema) throw c.fallo('autoprueba', `El control no responde bien y no se ha activado: ${problema}`);
+    if (problema) throw c.fallo('autoprueba', `The guard does not respond correctly and was not turned on: ${problema}`);
     // La autoprueba tarda: si entretanto alguien escribió en los ajustes, se vuelve a empezar con lo suyo.
     const ahora = leer();
     if (Object.keys(f).some((k) => !iguales(ahora[k], bytes[k]))) {
@@ -314,7 +314,7 @@ function desinstalar(raizPedida, { datos: datosPedidos, usuario = os.homedir() }
     const r = fs.existsSync(datos) ? c.conCandado(datos, () => quitarDe(raiz, datos)) : quitarDe(raiz, datos);
     return { ...r, quedan: restos() };
   } catch (e) {
-    if (e.codigo === 'no-instalado' && restos().length) e.message += ` Pero siguen llamando a Torbyn: ${restos().join(', ')}. Quita de ahí, a mano, los hooks con \\proyectos\\…\\hook.cmd.`;
+    if (e.codigo === 'no-instalado' && restos().length) e.message += ` But these still call Torbyn: ${restos().join(', ')}. Remove the hooks with \\proyectos\\…\\hook.cmd from them by hand.`;
     throw e;
   }
 }
@@ -334,7 +334,7 @@ function quitarDe(raiz, datos) {
   let enIndice = false;
   try { enIndice = id in c.leerIndice(datos); } catch { /* dañado */ }
   if (!conHooks && compartido === null && !enIndice && !fs.existsSync(path.join(dir, 'proyecto.json'))) {
-    throw c.fallo('no-instalado', `Torbyn no está instalado en ${raiz}.`);
+    throw c.fallo('no-instalado', `Torbyn is not installed in ${raiz}.`);
   }
 
   // Un original ilegible (proyecto.json alterado) no impide quitar lo nuestro.
@@ -375,7 +375,7 @@ const aceptarReglas = (dir, firmante, vista) => c.conCandado(c.datosDe(dir), () 
 
 // Aquí solo se aceptan reglas. Un proyecto.json cambiado puede esconder cualquier cosa: se rehace instalando.
 function exigirIntacto(intacto) {
-  if (!intacto) throw c.fallo('alterado', 'proyecto.json cambió fuera de Torbyn y eso no se acepta. Vuelve a instalar: torbyn instalar <carpeta>');
+  if (!intacto) throw c.fallo('alterado', 'proyecto.json was changed outside Torbyn, and that is not accepted. Install again: torbyn install <folder>');
 }
 
 function darPorBuenas(dir, firmante, vista) {
@@ -383,7 +383,7 @@ function darPorBuenas(dir, firmante, vista) {
   exigirIntacto(intacto);
   const f = path.join(dir, 'reglas.json');
   const { huella } = cargarReglas(f);
-  if (huella !== vista) throw c.fallo('alterado', 'Las reglas cambiaron mientras las aceptabas. Míralas otra vez.');
+  if (huella !== vista) throw c.fallo('alterado', 'The rules changed while you were accepting them. Look at them again.');
   c.guardarProyecto(dir, { ...proyecto, reglasHuella: huella, huellas: { ...proyecto.huellas, [f]: huella } }, firmante);
 }
 

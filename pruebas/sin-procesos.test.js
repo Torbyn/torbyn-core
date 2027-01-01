@@ -38,9 +38,9 @@ test('el hook avisa sin lanzar nada: al encolar, al bloquear y con el control al
   const p = util.proyecto();
   const correr = (tool, input) => vigilado(HOOK, [p.dir], js(util.evento(tool, input, { cwd: p.raiz })));
   const casos = [
-    [() => correr('Bash', { command: 'node suma.js 4 5' }), /EN COLA/, 'Torbyn: espera tu decisión'],
-    [() => correr('Write', { file_path: path.join(p.raiz, '.claude', 'settings.json'), content: '{}' }), /BLOQUEADO/, 'Torbyn: bloqueado un cambio a Torbyn'],
-    [() => { fs.appendFileSync(path.join(p.dir, 'reglas.json'), ' '); return correr('Bash', { command: 'pwd' }); }, /cambiados fuera de Torbyn/, 'Torbyn: control alterado'],
+    [() => correr('Bash', { command: 'node suma.js 4 5' }), /QUEUED/, 'Torbyn: waiting for your decision'],
+    [() => correr('Write', { file_path: path.join(p.raiz, '.claude', 'settings.json'), content: '{}' }), /BLOCKED/, 'Torbyn: blocked a change to Torbyn'],
+    [() => { fs.appendFileSync(path.join(p.dir, 'reglas.json'), ' '); return correr('Bash', { command: 'pwd' }); }, /changed outside Torbyn/, 'Torbyn: guard tampered with'],
   ];
   for (const [hacer, respuesta, titulo] of casos) {
     const r = hacer();

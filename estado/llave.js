@@ -54,7 +54,7 @@ function crearFirmante({ publicKey, privateKey }) {
 
 // Crea la llave. Nunca pisa una que ya exista. par: solo para pruebas.
 function crear(datos, frase, par = crypto.generateKeyPairSync('ed25519')) {
-  if (String(frase).normalize('NFC').length < MINIMO_FRASE) throw fallo('frase-corta', `La frase secreta necesita ${MINIMO_FRASE} caracteres o más.`);
+  if (String(frase).normalize('NFC').length < MINIMO_FRASE) throw fallo('frase-corta', `The passphrase needs ${MINIMO_FRASE} characters or more.`);
   const firmante = crearFirmante(par);
   const sal = crypto.randomBytes(16);
   const iv = crypto.randomBytes(12);
@@ -71,7 +71,7 @@ function crear(datos, frase, par = crypto.generateKeyPairSync('ed25519')) {
 // Abre la llave con la frase, o lanza.
 function abrir(datos, frase) {
   const l = leer(datos);
-  if (!l) throw fallo('sin-llave', `Falta ${archivo(datos)} o está dañado.`);
+  if (!l) throw fallo('sin-llave', `${archivo(datos)} is missing or damaged.`);
   let privateKey;
   try {
     const de = (k) => Buffer.from(l[k], 'base64');
@@ -79,10 +79,10 @@ function abrir(datos, frase) {
     d.setAuthTag(de('sello'));
     privateKey = crypto.createPrivateKey({ key: Buffer.concat([d.update(de('privada')), d.final()]), format: 'der', type: 'pkcs8' });
   } catch {
-    throw fallo('frase', 'La frase secreta no es correcta.');
+    throw fallo('frase', 'The passphrase is not correct.');
   }
   const firmante = crearFirmante({ privateKey, publicKey: crypto.createPublicKey(privateKey) });
-  if (firmante.publica !== l.publica) throw fallo('alterado', `${archivo(datos)} está cambiado: su parte pública no es la tuya.`);
+  if (firmante.publica !== l.publica) throw fallo('alterado', `${archivo(datos)} was changed: its public part is not yours.`);
   return firmante;
 }
 

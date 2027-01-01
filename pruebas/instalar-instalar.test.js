@@ -42,7 +42,7 @@ test('la autoprueba responde deny sin eventos', () => {
   assert.deepStrictEqual(eventos(p.dir), []);
   const r = correrInstalado(p, util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz, session_id: 'torbyn-autoprueba' }));
   assert.strictEqual(r.decision, 'deny');
-  assert.match(r.motivo, /autoprueba correcta/);
+  assert.match(r.motivo, /self-test passed/);
   assert.deepStrictEqual(eventos(p.dir), []);
 });
 
@@ -140,7 +140,7 @@ test('reglas cambiadas por fuera: reinstalar no las da por buenas; aceptar sí',
   const r = leerJson(f);
   fs.writeFileSync(f, JSON.stringify(r));
   const ev = () => util.evento('Bash', { command: 'pwd' }, { cwd: p.raiz });
-  assert.match(correrInstalado(p, ev()).motivo, /aceptar/);
+  assert.match(correrInstalado(p, ev()).motivo, /accept/);
   assert.throws(() => instalar(p.raiz, p.opciones), codigo('alterado'));
   const vista = sha256(fs.readFileSync(f));
   assert.throws(() => aceptarReglas(p.dir, util.firmante, sha256('otra')), codigo('alterado')); // no son las que vio
@@ -169,7 +169,7 @@ test('dos proyectos comparten bin; actualizarlo no estropea al otro ni perdona u
   assert.ok(!fs.existsSync(path.join(a.datos, 'bin', 'estado', 'sellador.js')));
   assert.strictEqual(correrInstalado(b, util.evento('Bash', { command: 'pwd' }, { cwd: b.raiz })).codigo, 0);
   assert.deepStrictEqual(fs.readFileSync(fd), alterado);
-  assert.match(correrInstalado(d, util.evento('Bash', { command: 'pwd' }, { cwd: d.raiz })).motivo, /torbyn instalar/);
+  assert.match(correrInstalado(d, util.evento('Bash', { command: 'pwd' }, { cwd: d.raiz })).motivo, /torbyn install/);
 });
 
 test('versión de Claude Code: comparar, buscar y preguntar (con uno de mentira)', () => {

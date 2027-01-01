@@ -13,17 +13,17 @@ const llave = require('../estado/llave');
 const d = require('./decisiones');
 const { pedirFrase } = require('./frase');
 
-const AYUDA = `Uso:
-  torbyn instalar <carpeta>                  protege un proyecto desde ese momento
-  torbyn pendientes                          lo que espera tu decisión, con su código
-  torbyn aprobar <código>                    deja pasar esa acción una vez
-  torbyn negar <código>                      la rechaza para esa sesión
-  torbyn estado                              qué hay instalado, si el hook responde y qué pregunta más
-  torbyn registro [carpeta]                  las últimas decisiones anotadas
-  torbyn reglas <carpeta> aceptar            da por buenas las reglas que has editado
-  torbyn desinstalar <carpeta>               lo quita de un proyecto
+const AYUDA = `Usage:
+  torbyn install <folder>          protects a project from that moment
+  torbyn pending                   what is waiting for your decision, with its code
+  torbyn approve <code>            lets that action through once
+  torbyn deny <code>               rejects it for that session
+  torbyn status                    what is installed, whether the hook responds, and what asks most
+  torbyn log [folder]              the latest recorded decisions
+  torbyn rules <folder> accept     accepts the rules you have edited
+  torbyn uninstall <folder>        removes it from a project
 
-English: install, pending, approve, deny, status, log, rules <folder> accept, uninstall`;
+Español: instalar, pendientes, aprobar, negar, estado, registro, reglas <carpeta> aceptar, desinstalar`;
 
 const EN_INGLES = {
   install: 'instalar', uninstall: 'desinstalar', pending: 'pendientes', approve: 'aprobar', deny: 'negar', status: 'estado', log: 'registro', rules: 'reglas',
@@ -35,37 +35,37 @@ const MAX_REGISTRO = 30;
 function dirInstalado(datos, carpeta) {
   const raiz = c.realODada(carpeta);
   const dir = c.listarProyectos(datos).find((x) => path.basename(x) === c.idDe(raiz));
-  if (!dir) throw c.fallo('no-instalado', `Torbyn no está instalado en ${raiz}.`);
+  if (!dir) throw c.fallo('no-instalado', `Torbyn is not installed in ${raiz}.`);
   return dir;
 }
 
-const fecha = (iso) => (iso ? new Date(iso).toLocaleString('es-ES') : 'ninguno');
+const fecha = (iso) => (iso ? new Date(iso).toLocaleString('en-GB') : 'none');
 
 function tabla(titulo, cuentas, decir) {
   const filas = Object.entries(cuentas).sort(([, a], [, b]) => b.pedir + b.bloquear - a.pedir - a.bloquear).slice(0, 10);
   if (!filas.length) return;
   decir(`  ${titulo}`);
-  for (const [clave, n] of filas) decir(`    ${visible(clave).slice(0, 40).padEnd(40)} permitir ${n.permitir}, pedir ${n.pedir}, bloquear ${n.bloquear}`);
+  for (const [clave, n] of filas) decir(`    ${visible(clave).slice(0, 40).padEnd(40)} allow ${n.permitir}, ask ${n.pedir}, block ${n.bloquear}`);
 }
 
 function estado(datos, versionClaude, decir) {
   const dirs = c.listarProyectos(datos);
-  if (!dirs.length) decir('Torbyn no está instalado en ningún proyecto. Empieza con: torbyn instalar <carpeta>');
+  if (!dirs.length) decir('Torbyn is not installed in any project. Start with: torbyn install <folder>');
   let todoBien = true;
   const l = llave.leer(datos);
-  if (l) decir(`Tu llave: ${llave.huella(l.publica)} (si no es la que viste al instalar, alguien la cambió)`);
+  if (l) decir(`Your key: ${llave.huella(l.publica)} (if it is not the one you saw when installing, someone changed it)`);
   for (const dir of dirs) {
     const { proyecto } = c.leerProyecto(dir);
     const control = revisar(dir, { versionClaude });
     decir(`${visible(proyecto?.nombre ?? path.basename(dir))}  ${visible(proyecto?.raiz ?? '')}`);
-    decir(`  Control: ${control.ok ? 'El hook responde' : 'CON PROBLEMAS'}`);
+    decir(`  Guard: ${control.ok ? 'The hook responds' : 'HAS PROBLEMS'}`);
     for (const p of control.problemas) decir(`    - ${p}`);
     const llamada = d.ultimaLlamada(dir, proyecto);
-    decir(llamada ? `  Claude Code lo llamó por última vez: ${fecha(llamada)}` : '  Sin confirmar: Claude Code aún no lo ha llamado desde que lo instalaste.');
-    decir(`  Pendientes: ${d.pendientes(datos).filter((p) => p.dir === dir).length}. Último evento: ${fecha(leer(dir, { limite: 1 })[0]?.hora)}`);
+    decir(llamada ? `  Claude Code last called it: ${fecha(llamada)}` : '  Not confirmed: Claude Code has not called it since you installed it.');
+    decir(`  Waiting: ${d.pendientes(datos).filter((p) => p.dir === dir).length}. Last event: ${fecha(leer(dir, { limite: 1 })[0]?.hora)}`);
     const { porRegla, porPrograma } = d.cifras(dir);
-    tabla('Decisiones por regla:', porRegla, decir);
-    tabla('Decisiones por programa:', porPrograma, decir);
+    tabla('Decisions by rule:', porRegla, decir);
+    tabla('Decisions by program:', porPrograma, decir);
     todoBien &&= control.ok;
   }
   return todoBien ? 0 : 1;
@@ -73,20 +73,20 @@ function estado(datos, versionClaude, decir) {
 
 function verPendientes(datos, decir) {
   const hay = d.pendientes(datos);
-  if (!hay.length) decir('Nada espera tu decisión.');
+  if (!hay.length) decir('Nothing is waiting for your decision.');
   for (const { nombre, s } of hay) {
     decir(`${d.corto(s.id)}  ${fecha(s.creada)}  ${visible(nombre)}`);
     decir(`  ${visible(s.herramienta)}: ${visible(s.resumen)}`);
   }
-  if (hay.length) decir('Para decidir: torbyn aprobar <código>   o   torbyn negar <código>');
+  if (hay.length) decir('To decide: torbyn approve <code>   or   torbyn deny <code>');
   return 0;
 }
 
 const HECHO = {
-  sin_objecion: 'pasó', solo_registrada: 'pasó', /* de versiones anteriores */ pasada_con_aprobacion: 'pasó, aprobada', en_cola: 'en espera',
-  cola_llena: 'negada, cola llena', bloqueada: 'BLOQUEADA', rechazada: 'negada por ti',
+  sin_objecion: 'passed', solo_registrada: 'passed', /* de versiones anteriores */ pasada_con_aprobacion: 'passed, approved', en_cola: 'waiting',
+  cola_llena: 'denied, queue full', bloqueada: 'BLOCKED', rechazada: 'denied by you',
 };
-const TIPO = { aprobacion: 'la aprobaste', rechazo: 'la negaste', ejecutada: 'terminó', ajustes: 'cambio de ajustes' };
+const TIPO = { aprobacion: 'you approved it', rechazo: 'you denied it', ejecutada: 'finished', ajustes: 'settings change' };
 function verRegistro(dirs, decir) {
   for (const dir of dirs) {
     decir(`${visible(c.leerProyecto(dir).proyecto?.nombre ?? path.basename(dir))}  (${path.join(dir, 'eventos')})`);
@@ -95,12 +95,12 @@ function verRegistro(dirs, decir) {
       decir(`  ${fecha(e.hora)}  ${visible(que ?? e.tipo).padEnd(18)} ${visible(e.accion?.herramienta)}: ${visible(e.accion?.resumen)}${e.alarma ? `  ${visible(e.alarma)}` : ''}`);
     }
   }
-  if (!dirs.length) decir('Torbyn no está instalado en ningún proyecto.');
+  if (!dirs.length) decir('Torbyn is not installed in any project.');
   return 0;
 }
 
 const decirPermisos = (r, decir) => decir(
-  `Permiten sin preguntar: ${r.reglas.filter((g) => g.decision === 'permitir').map((g) => visible(g.id)).join(', ') || 'nada'}.`);
+  `Allowed without asking: ${r.reglas.filter((g) => g.decision === 'permitir').map((g) => visible(g.id)).join(', ') || 'nothing'}.`);
 
 // opciones: solo para pruebas. -> promesa con el código de salida.
 async function principal(argv, opciones = {}) {
@@ -122,7 +122,7 @@ async function principal(argv, opciones = {}) {
   const datos = c.realODada(opciones.datos ?? path.join(usuario, 'AppData', 'Local', 'TorbynCore'));
   const claude = opciones.claude !== undefined ? opciones.claude : c.buscarClaude();
   const version = () => (opciones.versionClaude !== undefined ? opciones.versionClaude : c.versionDe(claude));
-  const abrirLlave = async () => llave.abrir(datos, await preguntar('Tu frase secreta de Torbyn: '));
+  const abrirLlave = async () => llave.abrir(datos, await preguntar('Your Torbyn passphrase: '));
 
   try {
     if (orden === 'estado') return estado(datos, version(), decir);
@@ -132,20 +132,20 @@ async function principal(argv, opciones = {}) {
     if (orden === 'aprobar') {
       const p = d.buscar(datos, carpeta);
       for (const l of d.ficha(p)) decir(l);
-      decir('Si es lo que quieres, escribe tu frase. Para dejarlo, Ctrl+C.');
+      decir('If this is what you want, type your passphrase. To cancel, press Ctrl+C.');
       const r = d.aprobar(p.dir, p.s.id, await abrirLlave());
       if (r.ok) {
-        decir('Aprobada: vale una vez, para la misma orden y sesión, durante 30 minutos. No se ejecuta sola: dile al agente que la repita.');
+        decir('Approved: valid once, for the same action and session, for 30 minutes. It does not run by itself: tell the agent to repeat it.');
         return 0;
       }
-      decir('NO aprobada: sus archivos cambiaron mientras decidías. Queda pendiente como está ahora.');
-      if (r.cambio) decir(`Revísala otra vez: torbyn aprobar ${d.corto(r.cambio.id)}`);
+      decir('NOT approved: its files changed while you were deciding. It is waiting again as it is now.');
+      if (r.cambio) decir(`Review it again: torbyn approve ${d.corto(r.cambio.id)}`);
       return 1;
     }
     if (orden === 'negar') {
       const p = d.buscar(datos, carpeta);
       d.negar(p.dir, p.s.id);
-      decir(`Negada: ${visible(p.s.herramienta)}: ${visible(p.s.resumen)}. En esa sesión no se podrá repetir.`);
+      decir(`Denied: ${visible(p.s.herramienta)}: ${visible(p.s.resumen)}. It cannot be repeated in that session.`);
       return 0;
     }
 
@@ -153,54 +153,54 @@ async function principal(argv, opciones = {}) {
       let firmante;
       if (llave.leer(datos)) firmante = await abrirLlave();
       else {
-        if (fs.existsSync(llave.archivo(datos))) throw c.fallo('alterado', `${llave.archivo(datos)} está dañado. Mira «Si olvidas la frase» en el README.`);
-        decir('Primera vez: elige una frase secreta. La pedirá para aprobar, cambiar las reglas y desinstalar.');
-        decir(`Mínimo ${llave.MINIMO_FRASE} caracteres; mejor varias palabras al azar. No se la digas al agente ni la guardes en un archivo. No se puede recuperar.`);
-        const frase = await preguntar('Frase nueva: ');
-        if (frase !== await preguntar('Repítela: ')) throw c.fallo('frase', 'No coinciden. No se ha instalado nada.');
+        if (fs.existsSync(llave.archivo(datos))) throw c.fallo('alterado', `${llave.archivo(datos)} is damaged. See "If you forget the passphrase" in the README.`);
+        decir('First time: choose a passphrase. You will need it to approve, change the rules and uninstall.');
+        decir(`At least ${llave.MINIMO_FRASE} characters; several random words are best. Do not tell the agent or save it in a file. It cannot be recovered.`);
+        const frase = await preguntar('New passphrase: ');
+        if (frase !== await preguntar('Repeat it: ')) throw c.fallo('frase', 'They do not match. Nothing was installed.');
         firmante = llave.crear(datos, frase);
       }
       const { dir, reglasSinComprobar, git } = instalar(carpeta, {
         datos, usuario, firmante, node: opciones.node ?? process.execPath, claude, versionClaude: version(),
       });
       const reglas = cargarReglas(path.join(dir, 'reglas.json'));
-      decir(`Instalado en ${c.realODada(carpeta)}. El hook responde.`);
-      decir(`Tu llave: ${firmante.huella}. Apúntala: torbyn estado tiene que enseñar siempre la misma.`);
-      decir('Ya protege: lo que tus reglas no permiten espera tu respuesta. Para responder: torbyn pendientes, y luego torbyn aprobar <código> o torbyn negar <código>.');
-      decir(`Reglas: ${path.join(dir, 'reglas.json')}`);
+      decir(`Installed in ${c.realODada(carpeta)}. The hook responds.`);
+      decir(`Your key: ${firmante.huella}. Write it down: torbyn status must always show the same one.`);
+      decir('Protecting now: whatever your rules do not allow waits for your answer. To answer: torbyn pending, then torbyn approve <code> or torbyn deny <code>.');
+      decir(`Rules: ${path.join(dir, 'reglas.json')}`);
       if (reglasSinComprobar) {
-        decir('Atención: proyecto.json no llevaba tu firma y se ha rehecho. Las reglas son las que había: revísalas.');
+        decir('Warning: proyecto.json did not carry your signature and was rebuilt. The rules are the ones that were there: review them.');
         decirPermisos(reglas, decir);
       }
-      if (git.anadido) decir(`Para que git no se lleve ni suba .claude\\settings.local.json: añadido a ${git.anadido} (se quita al desinstalar).`);
-      if (git.aviso) decir(`Atención: ${visible(git.aviso)}`);
-      decir(`A partir de ahora usa la copia protegida: ${path.join(datos, 'bin', 'bin', 'torbyn.cmd')}`);
-      decir('Cierra y vuelve a abrir las sesiones de Claude Code de este proyecto.');
-      decir('Sin confirmar que Claude Code llame al hook: usa una sesión y mira torbyn estado.');
+      if (git.anadido) decir(`So that git does not remove or commit .claude\\settings.local.json: added to ${git.anadido} (removed when you uninstall).`);
+      if (git.aviso) decir(`Warning: ${visible(git.aviso)}`);
+      decir(`From now on, use the protected copy: ${path.join(datos, 'bin', 'bin', 'torbyn.cmd')}`);
+      decir('Close and reopen the Claude Code sessions of this project.');
+      decir('Not confirmed yet that Claude Code calls the hook: use a session, then check torbyn status.');
       return 0;
     }
     if (orden === 'desinstalar') {
       // Sin llave no hay nada con lo que comprobar la frase, pero los hooks que queden lo bloquean todo: se dejan quitar.
       if (fs.existsSync(llave.archivo(datos))) await abrirLlave();
       const { dir, compartido, avisoGit, quedan } = desinstalar(carpeta, { datos, usuario });
-      if (!fs.existsSync(carpeta)) decir('Esa carpeta no existe. Si la renombraste o copiaste, desinstala también en la nueva: sus ajustes siguen llamando a Torbyn.');
-      decir(`${quedan.length ? 'Quitado solo en parte' : 'Quitado'} de ${c.realODada(carpeta)}.${fs.existsSync(dir) ? ` Los eventos y las reglas siguen en ${dir}.` : ''}`);
-      if (compartido) decir(`También había hooks de Torbyn en ${compartido}: quitados. Si ese archivo está en git, sube el cambio.`);
-      for (const f of quedan) decir(`Atención: ${visible(f)} sigue llamando a Torbyn y Torbyn no lo ha tocado. Quita de ahí, a mano, los hooks con \\proyectos\\…\\hook.cmd: si no, bloqueará las sesiones que lo usen.`);
+      if (!fs.existsSync(carpeta)) decir('That folder does not exist. If you renamed or copied it, uninstall from the new one too: its settings still call Torbyn.');
+      decir(`${quedan.length ? 'Only partly removed' : 'Removed'} from ${c.realODada(carpeta)}.${fs.existsSync(dir) ? ` The events and rules are still in ${dir}.` : ''}`);
+      if (compartido) decir(`There were also Torbyn hooks in ${compartido}: removed. If that file is in git, commit the change.`);
+      for (const f of quedan) decir(`Warning: ${visible(f)} still calls Torbyn, and Torbyn has not touched it. Remove the hooks with \\proyectos\\…\\hook.cmd from it by hand; otherwise it will block the sessions that use it.`);
       if (avisoGit) decir(visible(avisoGit));
-      decir('Cierra y vuelve a abrir las sesiones de Claude Code de este proyecto: las que sigan abiertas quedarán bloqueadas.');
+      decir('Close and reopen the Claude Code sessions of this project: any still open will be blocked.');
       return 0;
     }
     const dir = dirInstalado(datos, carpeta);
     // Se enseña lo que se acepta antes de pedir la frase.
     const r = cargarReglas(path.join(dir, 'reglas.json'));
-    decir(`Vas a aceptar ${path.join(dir, 'reglas.json')}: ${r.reglas.length} reglas, lo demás ${r.porDefecto}.`);
+    decir(`You are about to accept ${path.join(dir, 'reglas.json')}: ${r.reglas.length} rules, everything else: ${r.porDefecto === 'pedir' ? 'ask' : 'block'}.`);
     decirPermisos(r, decir);
     aceptarReglas(dir, await abrirLlave(), r.huella);
-    decir('Reglas aceptadas.');
+    decir('Rules accepted.');
     return 0;
   } catch (e) {
-    decir(`No se ha podido: ${visible(e.message)}`);
+    decir(`Could not do it: ${visible(e.message)}`);
     return 1;
   }
 }

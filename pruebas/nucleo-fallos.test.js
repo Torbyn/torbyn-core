@@ -87,11 +87,11 @@ test('3: encadena los cd y cubre lo que hay al final', () => {
     assert.notStrictEqual(m.huella(orden).id, antes.id, orden);
   }
   const muchos = m.huella(`${Array.from({ length: 30 }, (_, i) => `cd d${i}`).join(' && ')} && cat x`);
-  assert.match(muchos.incompleta, /demasiados cambios de carpeta/);
+  assert.match(muchos.incompleta, /too many folder changes/);
 });
 
 test('3: lo que ejecuta código no listado sale incompleta; leer y git no', () => {
-  const sin = 'ejecuta código que no se ha listado';
+  const sin = 'it runs code that has not been listed';
   for (const orden of ['npm test', 'npm run build', 'pytest', 'python -m pytest', 'npx jest', 'node --test', 'cargo run',
     'docker compose up', 'node -e "require(\'./src/a.js\')"', 'node src/index.js', './x.sh', 'cat a.txt | sh', 'find . -exec sh {} +',
     'PAGER=x git log', 'git -c alias.x=!sh x', 'sed -n 1p a.txt', 'if true; then npm test; fi']) {
@@ -107,11 +107,11 @@ test('3 (tabla): motivos de cobertura incompleta, uno por uno', () => {
   const m = proyecto();
   fs.writeFileSync(path.join(m.raiz, 'grande.bin'), '');
   fs.truncateSync(path.join(m.raiz, 'grande.bin'), 20 * 1024 * 1024 + 1);
-  assert.match(m.huella('cat grande.bin').incompleta, /demasiado grandes/);
-  assert.match(m.huella('cat //servidor.invalid/c/x').incompleta, /rutas de red/);
+  assert.match(m.huella('cat grande.bin').incompleta, /too large/);
+  assert.match(m.huella('cat //servidor.invalid/c/x').incompleta, /network paths/);
   fs.mkdirSync(path.join(m.raiz, 'con'), { recursive: true });
   fs.symlinkSync(carpetaTemporal(), path.join(m.raiz, 'con', 'enlace'), 'junction');
-  assert.match(m.huella('grep -r x con').incompleta, /enlaces/);
+  assert.match(m.huella('grep -r x con').incompleta, /links/);
 });
 
 test('tabla: la carpeta actual entra en la huella', () => {

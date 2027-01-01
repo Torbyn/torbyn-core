@@ -4,7 +4,7 @@
 function pedirFrase(texto) {
   const { stdin, stdout } = process;
   if (!stdin.isTTY || !stdout.isTTY) {
-    return Promise.reject(Object.assign(new Error('Esto lo tiene que hacer una persona en su terminal (PowerShell o Windows Terminal), porque pide tu frase secreta.'), { codigo: 'sin-terminal' }));
+    return Promise.reject(Object.assign(new Error('A person has to do this in their own terminal (PowerShell or Windows Terminal), because it asks for your passphrase.'), { codigo: 'sin-terminal' }));
   }
   return new Promise((bien, mal) => {
     let frase = '';
@@ -19,7 +19,7 @@ function pedirFrase(texto) {
       if (trozo.startsWith('\x1b')) return; // flechas y demás
       for (const c of trozo) {
         if (c === '\r' || c === '\n') { acabar(() => bien(frase)); return; }
-        if (c === '\x03') { acabar(() => mal(Object.assign(new Error('Cancelado.'), { codigo: 'cancelado' }))); return; }
+        if (c === '\x03') { acabar(() => mal(Object.assign(new Error('Cancelled.'), { codigo: 'cancelado' }))); return; }
         if (c === '\b' || c === '\x7f') frase = [...frase].slice(0, -1).join('');
         else if (c >= ' ') frase += c;
       }

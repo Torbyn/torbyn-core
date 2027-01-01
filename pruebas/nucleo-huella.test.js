@@ -16,7 +16,7 @@ test('forma del resultado', () => {
   const x = o('npm test');
   assert.match(x.id, /^[0-9a-f]{64}$/);
   assert.match(x.base, /^[0-9a-f]{64}$/);
-  assert.match(x.incompleta, /ejecuta código que no se ha listado/);
+  assert.match(x.incompleta, /runs code that has not been listed/);
   assert.strictEqual(o('cat no-existe').incompleta, null);
 });
 
@@ -102,7 +102,7 @@ test('600 archivos: mismo id en dos pasadas, 500 cubiertos en orden y incompleta
   assert.strictEqual(a.id, b.id);
   assert.strictEqual(a.archivos.length, 500);
   assert.strictEqual(nombres(a)[499], 'muchos/f499.txt');
-  assert.match(a.incompleta, /cobertura incompleta/);
+  assert.match(a.incompleta, /incomplete coverage/);
 });
 
 test('carpeta fuera no se recorre; variables y comodines dejan la cobertura incompleta', () => {
@@ -110,7 +110,7 @@ test('carpeta fuera no se recorre; variables y comodines dejan la cobertura inco
   fs.writeFileSync(path.join(fuera, 'x.js'), '1');
   const x = o(`node --test ${fuera.replace(/\\/g, '/')}`);
   assert.deepStrictEqual(x.archivos, []);
-  assert.match(x.incompleta, /fuera del proyecto/);
+  assert.match(x.incompleta, /outside the project/);
   for (const orden of ['node $GUION', 'node zona/*.js', 'echo $(date)']) assert.ok(o(orden).incompleta, orden);
 });
 
