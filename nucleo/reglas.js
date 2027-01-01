@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const { isDeepStrictEqual } = require('node:util');
 const { sha256 } = require('../estado/texto');
+const { secretos: DE_FABRICA } = require('./defecto.json');
 
 const ARRIBA = ['version', 'porDefecto', 'secretos', 'reglas'];
 const DE_REGLA = ['id', 'decision', 'operacion', 'rutas', 'programas', 'regex', 'comandos', 'herramientas'];
@@ -82,7 +83,9 @@ function cargarReglas(rutaJson) {
   const bytes = fs.readFileSync(rutaJson);
   const r = sinAntiguas(entender(bytes));
   validar(r);
-  return { ...r, huella: sha256(bytes) };
+  // Los secretos de fábrica valen siempre, también si el archivo es de una versión anterior. Quien no quiera uno lo excluye con '!'.
+  const secretos = [...r.secretos, ...DE_FABRICA.filter((p) => !p.startsWith('!') && !r.secretos.includes(p))];
+  return { ...r, secretos, huella: sha256(bytes) };
 }
 
 module.exports = { cargarReglas, validar, limpiar };

@@ -7,6 +7,13 @@
     "**/service-account*.json", "**/terraform.tfstate*", "**/.docker/config.json", "**/.dockercfg", "**/.kube/config",
     "**/.git/modules/**/config", "**/.streamlit/secrets.toml", "**/*.kdbx", "**/*.ppk", "**/*.keystore",
     "**/appsettings.Production.json", "**/*firebase-adminsdk*.json",
+    "**/.claude/settings*.json", "**/.claude.json*", "**/.mcp.json", "**/mcp.json", "**/.codex/config.toml", "**/.gemini/settings.json",
+    "**/.dev.vars*", "**/secrets.toml", "**/.secrets", "**/.secrets/**", "**/local.settings.json", "**/*.tfvars.json", "**/.terraformrc", "**/terraform.rc",
+    "**/kubeconfig", "**/kubeconfig.y*ml", "**/key.properties", "**/keystore.properties", "**/.m2/settings.xml", "**/gh/hosts.yml", "**/.azure/accessTokens.json", "**/.azure/msal_token_cache*",
+    "**/application_default_credentials.json", "**/serviceAccount*.json", "**/client_secret*.json", "**/token.json", "**/private_key*",
+    "**/.aws/config", "**/.s3cfg", "**/.boto", "**/.pgpass", "**/.my.cnf", "**/.vault-token", "**/ngrok.yml", "**/.railway/config.json",
+    "**/.supabase/access-token", "**/.dbt/profiles.yml", "**/.snowflake/**", "**/.databrickscfg", "**/kaggle.json", "**/.huggingface/token",
+    "**/wp-config.php", "**/*.ovpn", "**/sftp-config.json", "**/.vscode/sftp.json", "**/.ftpconfig", "**/password*.txt", "**/.*_history",
     "!**/.env.example", "!**/.env.sample", "!**/.env.template"],
   "reglas": [
     { "id": "torbyn-propio", "decision": "bloquear", "operacion": "escribir",

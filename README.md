@@ -100,11 +100,12 @@ The Torbyn name and character are not covered by the license of the code.
 
 Each project has its own `reglas.json` in `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `install` prints the path.
 Edit it yourself, then run `torbyn rules <folder> accept`. Until you do, every action is denied.
+The built-in list of files with keys (`secretos`) always applies; to leave one out, add it to that list with `!` in front, such as `"!**/.mcp.json"`.
 
 By default:
 
 - **Allowed:** reading and editing files inside the project, and a short list of read-only commands (`ls`, `git status`…).
-- **Asks:** everything else, including tests, builds, installs, deletes, `git push`, `.env` files and files that run later (`package.json`, git hooks…).
+- **Asks:** everything else, including tests, builds, installs, deletes, `git push`, files that often hold keys (`.env`, `.claude/settings*.json`, `.mcp.json`…) and files that run later (`package.json`, git hooks…).
 - **Blocked:** Torbyn's own files and commands, Claude Code settings, `~/.ssh`, `~/.aws`, and browser profiles.
 
 Expect many questions until you adjust the rules. Each action also takes from about half a second to a few seconds longer.

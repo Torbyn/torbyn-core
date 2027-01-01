@@ -199,7 +199,7 @@ test('9: leer los ajustes con órdenes corrientes no se bloquea', () => tabla([
     'cat .claude/settings.json | python -m json.tool', 'git add .claude/settings.json && git commit -m "fix(a): b"',
     'if [ -f .claude/settings.json ]; then echo si; fi'], 'pedir'),
   ...PS(['Test-Path .claude\\settings.json', 'Get-Content .claude\\settings.json | ConvertFrom-Json'], 'pedir'),
-  ['Bash', 'cat .claude/settings.json | head -5', 'permitir'],
+  ['Bash', 'cat .claude/settings.json | head -5', 'pedir'],
 ]));
 
 test('9: pero escribirlos o borrarlos, sí', () => tabla([

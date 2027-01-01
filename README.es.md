@@ -100,11 +100,12 @@ La licencia del código no cubre el nombre ni el personaje de Torbyn.
 
 Cada proyecto tiene su `reglas.json` en `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `instalar` te dice la ruta.
 Edítalo tú y ejecuta `torbyn reglas <carpeta> aceptar`. Hasta entonces se niega todo.
+La lista de fábrica de archivos con claves (`secretos`) vale siempre; para dejar uno fuera, añádelo a esa lista con `!` delante, por ejemplo `"!**/.mcp.json"`.
 
 De fábrica:
 
 - **Permite:** leer y editar archivos del proyecto, y una lista corta de órdenes de lectura (`ls`, `git status`…).
-- **Pregunta:** todo lo demás, incluidas pruebas, compilaciones, instalaciones, borrados, `git push`, los `.env` y los archivos que se ejecutan más tarde (`package.json`, ganchos de git…).
+- **Pregunta:** todo lo demás, incluidas pruebas, compilaciones, instalaciones, borrados, `git push`, los archivos que suelen guardar claves (`.env`, `.claude/settings*.json`, `.mcp.json`…) y los que se ejecutan más tarde (`package.json`, ganchos de git…).
 - **Bloquea:** los archivos y órdenes de Torbyn, los ajustes de Claude Code, `~/.ssh`, `~/.aws` y los perfiles del navegador.
 
 Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tarda entre medio segundo y unos pocos segundos más.

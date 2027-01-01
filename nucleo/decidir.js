@@ -9,6 +9,7 @@ const { normalizar, programaLimpio } = require('./entorno');
 const { gitSeguro } = require('./gitconfig');
 const { loEjecutaUnAjuste } = require('./diferidos');
 const { indirecta, ordenesMcp } = require('./indirecto');
+const { deAgente, puedeTenerClaves } = require('./claves');
 const { visible } = require('../estado/texto');
 
 const PESO = { permitir: 0, pedir: 1, bloquear: 2 };
@@ -315,8 +316,11 @@ function secretoAlAlcance(carpeta, puede, cwd, ctx) {
       const rel = sub ? `${sub}/${e.name}` : e.name;
       if (e.isDirectory()) {
         if (e.name !== 'node_modules' && !/(^|\/)\.git\/(objects|lfs)$/.test(rel)) cola.push(rel);
-      } else if (casa(ctx.reglas.secretos, path.join(carpeta, rel), ctx)
-        && puede(rel, path.relative(cwd, path.join(carpeta, rel)).replace(/\\/g, '/'))) return rel;
+        continue;
+      }
+      const f = path.join(carpeta, rel);
+      if (casa(ctx.reglas.secretos, f, ctx) && puede(rel, path.relative(cwd, f).replace(/\\/g, '/'))
+        && (!deAgente(f) || puedeTenerClaves(f, ctx.datos))) return rel;
     }
   }
   return null;
