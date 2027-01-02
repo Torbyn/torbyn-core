@@ -41,7 +41,7 @@ La llave privada está en `llave.json`, cifrada con AES-256-GCM. La clave de cif
 
 **Llamadas que el hook no reconoce.** Las órdenes se analizan como texto, no se ejecutan. Se conocen formas de esconder lo que corre: archivos de pruebas, lanzadores como `turbo` o `task`, `tmux`, `find -exec bash`, un `BASH_ENV` puesto en otro sitio, alias de `gh` y `crontab`. Leer la `llave.json` cifrada con un comodín o con un programa también puede pasar sin que se note.
 
-**Sesiones sin el hook.** Claude Code abierto en otra carpeta, en una subcarpeta o en un worktree de git, con los hooks desactivados o con ajustes de administración que los sustituyen. Una rama que traiga su propio `settings.local.json` también puede cambiarlos. Los hooks, líneas de estado y servidores MCP de Claude Code corren fuera de Torbyn.
+**Sesiones sin el hook.** Claude Code abierto en otra carpeta, en una subcarpeta o en un worktree de git, con los hooks desactivados o con ajustes de administración que los sustituyen. En una carpeta sin Torbyn, Claude Code enseña un aviso al abrirse, desde tus ajustes de usuario: no bloquea nada, y no sale si los hooks están desactivados o se usan otros ajustes de usuario. Una rama que traiga su propio `settings.local.json` también puede cambiarlos. Los hooks, líneas de estado y servidores MCP de Claude Code corren fuera de Torbyn.
 
 **Código que se ejecuta al guardar.** Las ediciones corrientes de los archivos del proyecto no preguntan. Un servidor de desarrollo o unas pruebas que se repiten al guardar ejecutan al momento lo que escribe el agente, sin que ninguna orden pase por Torbyn. La lista de fábrica solo cubre, por su nombre, archivos que se sabe que se ejecutan después.
 

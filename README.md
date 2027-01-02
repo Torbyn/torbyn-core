@@ -41,7 +41,7 @@ You need Windows, Node.js 20 or later, and Claude Code 2.1.295 or later. There a
    ```
 
    Wherever this page or Torbyn itself says `torbyn`, type `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd"` instead.
-4. Close Claude Code and reopen it **in exactly that folder**. In a subfolder, or in another copy of the project (a git worktree), it works without Torbyn and nothing warns you: install it there too.
+4. Close Claude Code and reopen it **in exactly that folder**. In any other folder, a subfolder or another copy of the project (a git worktree), it works without Torbyn: Claude Code tells you so when it opens, but nothing is blocked. Install it there too.
 5. Use it once, then run the command of step 3 again. Until it shows when Claude Code last called it, do not count on it.
 
 It **protects from that moment**: whatever your rules do not allow waits for your answer.
@@ -129,7 +129,7 @@ Expect many questions until you adjust the rules. Each action also takes from ab
 - **It judges what is asked, not what then happens.** It does not see inside a program once it runs: approving a program allows everything it does.
 - **Edited code may run at once.** Ordinary edits to your code do not ask. If a development server or tests that rerun on save are running, what the agent writes runs immediately.
 - **Hidden calls can get past.** Commands are read as text. Some launchers (test runners, task runners, `tmux`, `find -exec bash`…) can hide what they run. Those commands ask first; if you approve one, what it hides runs too.
-- **It only covers sessions of the installed project** that load its hooks. Other folders, subfolders, other copies (git worktrees), other agents and sessions with hooks disabled are not covered.
+- **It only covers sessions of the installed project** that load its hooks. In other folders, subfolders and other copies (git worktrees) it only shows a notice when Claude Code opens. Other agents, and sessions with hooks disabled or with other user settings, are not covered and show no notice.
 - **The log is not proof.** It is a set of local, unsigned files that you or any program of yours can change. It grows until you delete it, and it can contain parts of commands.
 
 [SECURITY.md](SECURITY.md) has the full list.
@@ -142,7 +142,7 @@ In your own terminal, for each project:
 & "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" uninstall C:\path\to\project
 ```
 
-It asks for your passphrase, gives your Claude Code settings back as they were and keeps the log. Then close and reopen the Claude Code sessions of that project.
+It asks for your passphrase, gives your Claude Code settings back as they were and keeps the log. The notice for other folders, in `%USERPROFILE%\.claude\settings.json`, goes away with the last project. Then close and reopen the Claude Code sessions of that project.
 
 To leave nothing behind, when no project is left: delete `%LOCALAPPDATA%\TorbynCore` (this also deletes the logs and your rules). Earlier instructions added `TorbynCore\bin\bin` to your `Path`: if you followed them, remove it from there.
 

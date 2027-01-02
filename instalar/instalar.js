@@ -10,6 +10,7 @@ const { limpiar } = require('../nucleo/reglas');
 const { dentro } = require('../nucleo/rutas');
 const { generarCmd, rutaValida } = require('../hook/envoltorio');
 const { ignorar, dejarDeIgnorar } = require('./git');
+const { ponerAviso, quitarAviso } = require('./sin-conectar');
 
 const CODIGO = path.join(__dirname, '..');
 const DENEGAR = 'Edit(/.claude/settings*.json)';
@@ -152,8 +153,8 @@ function actualizarHuellas(datos, huellasBin, firmante) {
 
 // ---- Instalar ----
 
-// -> {id, dir, reglasSinComprobar, git}. reglasSinComprobar: proyecto.json estaba alterado y las reglas son las que
-// había. git: lo que devuelve ignorar().
+// -> {id, dir, reglasSinComprobar, git, aviso}. reglasSinComprobar: proyecto.json estaba alterado y las reglas son las que
+// había. git: lo que devuelve ignorar(). aviso: null, o por qué no se pudo poner el de las carpetas sin Torbyn.
 function instalar(raizPedida, opciones) {
   const { datos: datosPedidos, usuario: usuarioPedido, node, versionClaude, gestionados, versionNode = process.versions.node } = opciones;
   if (!opciones.firmante) throw c.fallo('sin-firma', 'Your passphrase is needed.');
@@ -189,7 +190,7 @@ function instalar(raizPedida, opciones) {
     for (let intento = 0; intento < 3; intento++) {
       const r = intentar({ ...opciones, raiz, usuario, datos, f });
       reglasSinComprobar ||= r.reglasSinComprobar;
-      if (r.hecho) return { id: r.id, dir: r.dir, reglasSinComprobar, git: ignorar(raiz) };
+      if (r.hecho) return { id: r.id, dir: r.dir, reglasSinComprobar, git: ignorar(raiz), aviso: ponerAviso({ datos, usuario, node, firmante: opciones.firmante }) };
     }
     throw c.fallo('ocupado', 'The Claude Code settings keep changing during the install. Close its sessions in this project and try again.');
   });
@@ -303,17 +304,19 @@ function quedan(raiz, usuario, datos) {
   });
 }
 
-// -> {id, dir, compartido, avisoGit, quedan}. compartido: settings.json si también hubo que limpiarlo, o null.
-// quedan: ajustes con hooks de Torbyn que hay que quitar a mano (los de usuario no se tocan nunca).
+// -> {id, dir, compartido, avisoGit, quedan, aviso}. compartido: settings.json si también hubo que limpiarlo, o null.
+// quedan: ajustes con hooks de Torbyn que hay que quitar a mano (de los de usuario solo se quita el aviso, con la última carpeta). aviso: null, o por qué no se pudo.
 function desinstalar(raizPedida, { datos: datosPedidos, usuario = os.homedir() }) {
   const raiz = c.realODada(raizPedida);
   const datos = c.realODada(datosPedidos);
   // Aunque alguien haya borrado los datos, los hooks siguen en los ajustes y lo bloquean todo: hay que quitarlos.
   const restos = () => quedan(raiz, usuario, datos);
   try {
-    const r = fs.existsSync(datos) ? c.conCandado(datos, () => quitarDe(raiz, datos)) : quitarDe(raiz, datos);
+    const todo = () => ({ ...quitarDe(raiz, datos), aviso: quitarAviso({ datos, usuario }) });
+    const r = fs.existsSync(datos) ? c.conCandado(datos, todo) : todo();
     return { ...r, quedan: restos() };
   } catch (e) {
+    if (e.codigo === 'no-instalado') quitarAviso({ datos, usuario }); // si borraron los datos a mano, el aviso puede seguir
     if (e.codigo === 'no-instalado' && restos().length) e.message += ` But these still call Torbyn: ${restos().join(', ')}. Remove the hooks with \\proyectos\\…\\hook.cmd from them by hand.`;
     throw e;
   }

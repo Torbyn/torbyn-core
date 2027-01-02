@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const c = require('../instalar/comun');
 const { instalar, desinstalar, aceptarReglas } = require('../instalar/instalar');
+const { ajustesDe } = require('../instalar/sin-conectar');
 const { revisar } = require('../instalar/revisar');
 const { cargarReglas } = require('../nucleo');
 const { leer } = require('../estado/registro');
@@ -160,7 +161,7 @@ async function principal(argv, opciones = {}) {
         if (frase !== await preguntar('Repeat it: ')) throw c.fallo('frase', 'They do not match. Nothing was installed.');
         firmante = llave.crear(datos, frase);
       }
-      const { dir, reglasSinComprobar, git } = instalar(carpeta, {
+      const { dir, reglasSinComprobar, git, aviso } = instalar(carpeta, {
         datos, usuario, firmante, node: opciones.node ?? process.execPath, claude, versionClaude: version(),
       });
       const reglas = cargarReglas(path.join(dir, 'reglas.json'));
@@ -178,7 +179,9 @@ async function principal(argv, opciones = {}) {
       decir('');
       decir('IMPORTANT: it only protects Claude Code opened in exactly this folder:');
       decir(`  ${visible(c.realODada(carpeta))}`);
-      decir('Opened in a subfolder, or in another copy of the project (a worktree), Claude Code works WITHOUT Torbyn and nothing warns you. Install it there too.');
+      decir('Opened in any other folder, a subfolder or another copy of the project (a worktree), Claude Code works WITHOUT Torbyn. Install it there too.');
+      decir(aviso ? `Warning: nothing will tell you when that happens. ${visible(aviso)}`
+        : `Claude Code will tell you when it opens in a folder without Torbyn, and will not block anything there. Added to ${ajustesDe(usuario)}; removed when you uninstall the last project.`);
       decir('Close and reopen the Claude Code sessions of this project.');
       decir('Not confirmed yet: do not count on it until torbyn status shows when Claude Code last called it.');
       return 0;
@@ -186,12 +189,13 @@ async function principal(argv, opciones = {}) {
     if (orden === 'desinstalar') {
       // Sin llave no hay nada con lo que comprobar la frase, pero los hooks que queden lo bloquean todo: se dejan quitar.
       if (fs.existsSync(llave.archivo(datos))) await abrirLlave();
-      const { dir, compartido, avisoGit, quedan } = desinstalar(carpeta, { datos, usuario });
+      const { dir, compartido, avisoGit, quedan, aviso } = desinstalar(carpeta, { datos, usuario });
       if (!fs.existsSync(carpeta)) decir('That folder does not exist. If you renamed or copied it, uninstall from the new one too: its settings still call Torbyn.');
       decir(`${quedan.length ? 'Only partly removed' : 'Removed'} from ${c.realODada(carpeta)}.${fs.existsSync(dir) ? ` The events and rules are still in ${dir}.` : ''}`);
       if (compartido) decir(`There were also Torbyn hooks in ${compartido}: removed. If that file is in git, commit the change.`);
       for (const f of quedan) decir(`Warning: ${visible(f)} still calls Torbyn, and Torbyn has not touched it. Remove the hooks with \\proyectos\\…\\hook.cmd from it by hand; otherwise it will block the sessions that use it.`);
       if (avisoGit) decir(visible(avisoGit));
+      if (aviso) decir(`Warning: the notice for folders without Torbyn is still there. It blocks nothing. ${visible(aviso)}`);
       decir('Close and reopen the Claude Code sessions of this project: any still open will be blocked.');
       return 0;
     }

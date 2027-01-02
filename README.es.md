@@ -41,7 +41,7 @@ Necesitas Windows, Node.js 20 o posterior y Claude Code 2.1.295 o posterior. No 
    ```
 
    Donde esta página o el propio Torbyn digan `torbyn`, escribe `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd"`.
-4. Cierra Claude Code y vuelve a abrirlo **en esa carpeta exacta**. En una subcarpeta, o en otra copia del proyecto (un worktree de git), trabaja sin Torbyn y nada te avisa: instálalo también ahí.
+4. Cierra Claude Code y vuelve a abrirlo **en esa carpeta exacta**. En cualquier otra carpeta, una subcarpeta u otra copia del proyecto (un worktree de git), trabaja sin Torbyn: Claude Code te lo dice al abrirse, pero no se bloquea nada. Instálalo también ahí.
 5. Úsalo una vez y repite la orden del paso 3. Hasta que diga cuándo lo llamó Claude Code por última vez, no cuentes con él.
 
 **Protege desde ese momento**: lo que tus reglas no permiten espera tu respuesta.
@@ -129,7 +129,7 @@ Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tard
 - **Juzga lo que se pide, no lo que pasa después.** No ve lo que hace un programa cuando ya está en marcha: aprobar un programa es permitirle todo lo que haga.
 - **El código editado puede ejecutarse al momento.** Las ediciones corrientes de tu código no preguntan. Si tienes en marcha un servidor de desarrollo o pruebas que se repiten al guardar, lo que escribe el agente se ejecuta enseguida.
 - **Una llamada escondida puede escapar.** Las órdenes se leen como texto. Algunos lanzadores (de pruebas, de tareas, `tmux`, `find -exec bash`…) pueden esconder lo que ejecutan. Esas órdenes preguntan antes; si apruebas una, lo que esconde también se ejecuta.
-- **Solo cubre las sesiones del proyecto instalado** que carguen sus hooks. No cubre otras carpetas, subcarpetas, otras copias (worktrees de git), otros agentes ni sesiones con los hooks desactivados.
+- **Solo cubre las sesiones del proyecto instalado** que carguen sus hooks. En otras carpetas, subcarpetas y otras copias (worktrees de git) solo enseña un aviso al abrir Claude Code. No cubre, ni avisa en, otros agentes ni sesiones con los hooks desactivados o con otros ajustes de usuario.
 - **El registro no es una prueba.** Son archivos locales sin firmar que tú o cualquier programa tuyo puede cambiar. Crece hasta que lo borres y puede contener trozos de órdenes.
 
 La lista completa está en [SECURITY.es.md](SECURITY.es.md).
@@ -142,7 +142,7 @@ En tu terminal, para cada proyecto:
 & "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" desinstalar C:\ruta\al\proyecto
 ```
 
-Pide tu frase, deja los ajustes de Claude Code como estaban y conserva el registro. Después cierra y vuelve a abrir las sesiones de Claude Code de ese proyecto.
+Pide tu frase, deja los ajustes de Claude Code como estaban y conserva el registro. El aviso para las demás carpetas, en `%USERPROFILE%\.claude\settings.json`, se va con el último proyecto. Después cierra y vuelve a abrir las sesiones de Claude Code de ese proyecto.
 
 Para no dejar nada, cuando no quede ningún proyecto: borra `%LOCALAPPDATA%\TorbynCore` (borra también los registros y tus reglas). Las instrucciones anteriores añadían `TorbynCore\bin\bin` a tu `Path`: si las seguiste, quítalo de ahí.
 

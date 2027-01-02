@@ -42,10 +42,12 @@ test('cada cambio da su problema', () => {
   fs.writeFileSync(deMas, '');
   assert.match(revisar(p.dir).problemas[0], /Unexpected file: .*sellador\.js/);
   fs.rmSync(deMas);
-  fs.mkdirSync(path.dirname(usuario));
+  const conAviso = leerJson(usuario); // instalar deja ahí el aviso de las carpetas sin Torbyn
   fs.writeFileSync(usuario, '{"disableAllHooks":true}');
   assert.match(revisar(p.dir).problemas[0], /disableAllHooks/);
-  fs.writeFileSync(usuario, '{"model":"x"}'); // no toca hooks ni entorno
+  fs.writeFileSync(usuario, '{"model":"x"}'); // sin el aviso
+  assert.match(revisar(p.dir).problemas[0], /settings\.json/);
+  fs.writeFileSync(usuario, JSON.stringify({ model: 'x', ...conAviso })); // no toca hooks ni entorno
   assert.match(revisar(p.dir, { versionClaude: '2.1.294' }).problemas[0], /too old/);
   assert.match(revisar(p.dir, { versionClaude: null }).problemas[0], /version/);
   assert.strictEqual(revisar(p.dir, { versionClaude: '2.1.295' }).ok, true);

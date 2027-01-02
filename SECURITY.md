@@ -47,7 +47,8 @@ runners such as `turbo` or `task`, `tmux`, `find -exec bash`, `BASH_ENV` set els
 `llave.json` through a wildcard or a program may also go unnoticed.
 
 **Sessions without the hook.** Claude Code started in another folder, in a subfolder or git worktree, with hooks disabled, or with managed settings that replace them.
-A branch that brings its own `settings.local.json` can also change the hooks. Hooks, status lines and MCP servers configured in Claude Code
+In a folder without Torbyn, Claude Code shows a notice when it opens, from your user settings. It blocks nothing, and it does not
+appear if hooks are disabled or other user settings are used. A branch that brings its own `settings.local.json` can also change the hooks. Hooks, status lines and MCP servers configured in Claude Code
 run outside Torbyn.
 
 **Code that runs on save.** Ordinary edits to project files do not ask. A development server, a watcher or tests that rerun on save will run what the agent
