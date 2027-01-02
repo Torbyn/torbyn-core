@@ -46,12 +46,15 @@ The private key is stored in `llave.json`, encrypted with AES-256-GCM. The encry
 runners such as `turbo` or `task`, `tmux`, `find -exec bash`, `BASH_ENV` set elsewhere, `gh` aliases and `crontab`. Reading the encrypted
 `llave.json` through a wildcard or a program may also go unnoticed.
 
-**Sessions without the hook.** Claude Code started in another folder, with hooks disabled, or with managed settings that replace them.
+**Sessions without the hook.** Claude Code started in another folder, in a subfolder or git worktree, with hooks disabled, or with managed settings that replace them.
 A branch that brings its own `settings.local.json` can also change the hooks. Hooks, status lines and MCP servers configured in Claude Code
 run outside Torbyn.
 
+**Code that runs on save.** Editing project files does not ask. A development server, a watcher or tests that rerun on save will run what the agent
+writes at once, without any command passing through Torbyn. The built-in list only covers files known to run later, by name.
+
 **What you approve.** The approval covers the action and the files Torbyn can identify in it. It does not cover everything a program will
-load. When coverage is known to be incomplete, the approval screen says so.
+load. When it runs code Torbyn cannot see, or coverage is known to be incomplete, the approval screen says so.
 
 **Also worth knowing:**
 

@@ -61,7 +61,7 @@ function estado(datos, versionClaude, decir) {
     decir(`  Guard: ${control.ok ? 'The hook responds' : 'HAS PROBLEMS'}`);
     for (const p of control.problemas) decir(`    - ${p}`);
     const llamada = d.ultimaLlamada(dir, proyecto);
-    decir(llamada ? `  Claude Code last called it: ${fecha(llamada)}` : '  Not confirmed: Claude Code has not called it since you installed it.');
+    decir(llamada ? `  Claude Code last called it: ${fecha(llamada)}` : '  Not confirmed: Claude Code has not called it since you installed it. Open it in exactly that folder: a subfolder or another copy is not protected.');
     decir(`  Waiting: ${d.pendientes(datos).filter((p) => p.dir === dir).length}. Last event: ${fecha(leer(dir, { limite: 1 })[0]?.hora)}`);
     const { porRegla, porPrograma } = d.cifras(dir);
     tabla('Decisions by rule:', porRegla, decir);
@@ -175,8 +175,12 @@ async function principal(argv, opciones = {}) {
       if (git.anadido) decir(`So that git does not remove or commit .claude\\settings.local.json: added to ${git.anadido} (removed when you uninstall).`);
       if (git.aviso) decir(`Warning: ${visible(git.aviso)}`);
       decir(`From now on, use the protected copy: ${path.join(datos, 'bin', 'bin', 'torbyn.cmd')}`);
+      decir('');
+      decir('IMPORTANT: it only protects Claude Code opened in exactly this folder:');
+      decir(`  ${visible(c.realODada(carpeta))}`);
+      decir('Opened in a subfolder, or in another copy of the project (a worktree), Claude Code works WITHOUT Torbyn and nothing warns you. Install it there too.');
       decir('Close and reopen the Claude Code sessions of this project.');
-      decir('Not confirmed yet that Claude Code calls the hook: use a session, then check torbyn status.');
+      decir('Not confirmed yet: do not count on it until torbyn status shows when Claude Code last called it.');
       return 0;
     }
     if (orden === 'desinstalar') {

@@ -40,7 +40,8 @@ You need Windows, Node.js 20 or later, and Claude Code 2.1.295 or later. There a
    $p = [Environment]::GetEnvironmentVariable('Path','User')
    [Environment]::SetEnvironmentVariable('Path', "$p;$env:LOCALAPPDATA\TorbynCore\bin\bin", 'User')
    ```
-4. Close and reopen the Claude Code sessions of that project.
+4. Close Claude Code and reopen it **in exactly that folder**. In a subfolder, or in another copy of the project (a git worktree), it works without Torbyn and nothing warns you: install it there too.
+5. Use it once, then run `torbyn status`. Until it shows when Claude Code last called it, do not count on it.
 
 It **protects from that moment**: whatever your rules do not allow waits for your answer.
 
@@ -100,12 +101,12 @@ The Torbyn name and character are not covered by the license of the code.
 
 Each project has its own `reglas.json` in `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `install` prints the path.
 Edit it yourself, then run `torbyn rules <folder> accept`. Until you do, every action is denied.
-The built-in list of files with keys (`secretos`) always applies; to leave one out, add it to that list with `!` in front, such as `"!**/.mcp.json"`.
+The built-in lists of files with keys (`secretos`) and of files that run later (`ejecucion-diferida`) always apply, also to rules from an earlier version; to leave one out, add it to that list with `!` in front, such as `"!**/.mcp.json"`.
 
 By default:
 
 - **Allowed:** reading and editing files inside the project, and a short list of read-only commands (`ls`, `git status`…).
-- **Asks:** everything else, including tests, builds, installs, deletes, `git push`, files that often hold keys (`.env`, `.claude/settings*.json`, `.mcp.json`…) and files that run later (`package.json`, git hooks…).
+- **Asks:** everything else, including tests, builds, installs, deletes, `git push`, files that often hold keys (`.env`, `.claude/settings*.json`, `.mcp.json`…) and files that run later (`package.json`, lock files, CI and deploy settings, git hooks…).
 - **Blocked:** Torbyn's own files and commands, Claude Code settings, `~/.ssh`, `~/.aws`, and browser profiles.
 
 Expect many questions until you adjust the rules. Each action also takes from about half a second to a few seconds longer.
@@ -121,9 +122,10 @@ Expect many questions until you adjust the rules. Each action also takes from ab
 ## Limits
 
 - **It is not isolation.** Any program running under your Windows account can remove the hooks, replace the key, or read what you type. If you approve a script, that script can do all of this without asking again. For real isolation, run the agent in a virtual machine or under another account.
-- **It judges what is asked, not what then happens.** It does not see inside a program once it runs.
+- **It judges what is asked, not what then happens.** It does not see inside a program once it runs: approving a program allows everything it does.
+- **Edited code may run at once.** Editing your code does not ask. If a development server or tests that rerun on save are running, what the agent writes runs immediately.
 - **Hidden calls can get past.** Commands are read as text. Some launchers (test runners, task runners, `tmux`, `find -exec bash`…) can hide what they run. Those commands ask first; if you approve one, what it hides runs too.
-- **It only covers sessions of the installed project** that load its hooks. Other folders, other agents and sessions with hooks disabled are not covered.
+- **It only covers sessions of the installed project** that load its hooks. Other folders, subfolders, other copies (git worktrees), other agents and sessions with hooks disabled are not covered.
 - **The log is not proof.** It is a set of local, unsigned files that you or any program of yours can change. It grows until you delete it, and it can contain parts of commands.
 
 [SECURITY.md](SECURITY.md) has the full list.

@@ -53,6 +53,13 @@ function buscar(datos, codigo) {
   return hay[0];
 }
 
+// Lo que dice nucleo/huella.js cuando la acción pone en marcha código que Torbyn no ve.
+const POR_DENTRO = /runs code that has not been listed|what an MCP tool does/;
+const AVISO_POR_DENTRO = [
+  'WARNING:    approving this allows EVERYTHING that program does. Torbyn does not see inside it, and it will not ask again:',
+  '            it can delete files, send data out, or remove Torbyn. Approve it only if you trust it and the files it uses.',
+];
+
 // Ficha de una solicitud, línea a línea. Todo pasa por visible(): la escribió el agente y podría llevar órdenes para la terminal.
 function ficha({ nombre, s }) {
   const e = s.entrada ?? {};
@@ -74,6 +81,7 @@ function ficha({ nombre, s }) {
   lineas.push(`Why:        ${visible(s.motivo)}`);
   if (s.archivos?.length) lineas.push(`Files:      ${s.archivos.slice(0, 20).map((a) => visible(a.ruta)).join(', ')}${s.archivos.length > 20 ? ` and ${s.archivos.length - 20} more` : ''}`);
   if (s.incompleta) lineas.push(`Warning:    ${visible(s.incompleta)}`);
+  if (POR_DENTRO.test(s.incompleta ?? '')) lineas.push(...AVISO_POR_DENTRO);
   if (s.detalle?.deshacer) lineas.push(`Undo:       ${visible(s.detalle.deshacer.porque)}`);
   return lineas;
 }
