@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const { isDeepStrictEqual } = require('node:util');
 const { sha256 } = require('../estado/texto');
-const { secretos: DE_FABRICA } = require('./defecto.json');
+const FABRICA = require('./defecto.json');
 
 const ARRIBA = ['version', 'porDefecto', 'secretos', 'reglas'];
 const DE_REGLA = ['id', 'decision', 'operacion', 'rutas', 'programas', 'regex', 'comandos', 'herramientas'];
@@ -79,13 +79,20 @@ function limpiar(bytes) {
   return bytes;
 }
 
+// Las listas de fábrica valen siempre, también si el archivo es de una versión anterior. Quien no quiera algo de ellas lo excluye con '!'.
+const alDia = (suyas, fabrica) => [...fabrica.filter((p) => suyas.includes(p) || !p.startsWith('!')), ...suyas.filter((p) => !fabrica.includes(p))];
+const SE_EJECUTAN = 'ejecucion-diferida';
+const DE_FABRICA = { secretos: FABRICA.secretos, rutas: FABRICA.reglas.find((g) => g.id === SE_EJECUTAN).rutas };
+const ponerAlDia = (r) => ({
+  ...r, secretos: alDia(r.secretos, DE_FABRICA.secretos),
+  reglas: r.reglas.map((g) => (g.id === SE_EJECUTAN && Array.isArray(g.rutas) ? { ...g, rutas: alDia(g.rutas, DE_FABRICA.rutas) } : g)),
+});
+
 function cargarReglas(rutaJson) {
   const bytes = fs.readFileSync(rutaJson);
   const r = sinAntiguas(entender(bytes));
   validar(r);
-  // Los secretos de fábrica valen siempre, también si el archivo es de una versión anterior. Quien no quiera uno lo excluye con '!'.
-  const secretos = [...r.secretos, ...DE_FABRICA.filter((p) => !p.startsWith('!') && !r.secretos.includes(p))];
-  return { ...r, secretos, huella: sha256(bytes) };
+  return { ...ponerAlDia(r), huella: sha256(bytes) };
 }
 
 module.exports = { cargarReglas, validar, limpiar };
