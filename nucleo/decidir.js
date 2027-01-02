@@ -94,7 +94,7 @@ function protegen(rutas, ctx) {
       .some((q) => casa(rutasDe(g, reglas), q, { raiz, datos, usuario }))));
 }
 
-// Palabras que un segmento deletes, moves or overwrites.
+// Palabras que un segmento borra, mueve o sobrescribe.
 function destruidas(seg) {
   const { nombres } = ejecutados(seg);
   const argumentos = seg.filter((p) => !p.red);
@@ -372,7 +372,7 @@ function mirarArchivo(herramienta, entrada, cwd, ctx) {
       continue;
     }
     const porRuta = g.rutas && tocadas.some((p) => casa(rutasDe(g, reglas), p, { raiz, datos, usuario }));
-    if (porRuta || porNombre) deRegla.push(hallazgo(g, `${operacion === 'leer' ? 'lee' : 'escribe'} ${corto(r.lex)} (regla ${g.id})`));
+    if (porRuta || porNombre) deRegla.push(hallazgo(g, `${operacion === 'leer' ? 'reads' : 'writes'} ${corto(r.lex)} (rule ${g.id})`));
   }
 
   if (operacion === 'escribir') {

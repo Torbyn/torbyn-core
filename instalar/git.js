@@ -8,7 +8,8 @@ const path = require('node:path');
 const c = require('./comun');
 const { dentro } = require('../nucleo/rutas');
 
-const MARCA = '# Torbyn: hooks de este equipo. La siguiente línea se quita al desinstalar.';
+const MARCA = '# Torbyn: hooks for this computer only. The next line is removed when you uninstall.';
+const MARCA_ANTERIOR = '# Torbyn: hooks de este equipo. La siguiente línea se quita al desinstalar.'; // la de versiones anteriores: también se reconoce y se quita
 const LOCAL = '.claude/settings.local.json';
 // Variables que harían que git mirase otro repositorio.
 const DE_OTRO = /^GIT_(DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|PREFIX|NAMESPACE|OBJECT_DIRECTORY)$/i;
@@ -20,7 +21,7 @@ function hayRepo(raiz) {
   }
 }
 
-// Repositorio de `raiz`: {git, exclude, prefijo, bloque}. Lanza si git falta o no lo entiende.
+// Repositorio de `raiz`: {git, exclude, prefijo, bloques}. Lanza si git falta o no lo entiende.
 function abrir(raiz) {
   // Nunca un git que venga del proyecto.
   const delEquipo = String(process.env.PATH ?? '').split(';').filter((d) => !dentro(c.realODada(d.replace(/"/g, '').trim() || raiz), raiz));
@@ -36,13 +37,16 @@ function abrir(raiz) {
   };
   const [prefijo, exclude] = git(['rev-parse', '--show-prefix', '--git-path', 'info/exclude'])[1].split(/\r?\n/);
   const linea = `/${prefijo.replace(/[\\*?[\]]/g, '\\$&')}${LOCAL}`;
-  return { git, prefijo, exclude: c.realODada(path.resolve(raiz, exclude)), bloque: Buffer.from(`${MARCA}\n${linea}\n`) };
+  return { git, prefijo, exclude: c.realODada(path.resolve(raiz, exclude)), bloques: [MARCA, MARCA_ANTERIOR].map((m) => Buffer.from(`${m}\n${linea}\n`)) };
 }
 
-function quitarBloque({ exclude, bloque }) {
-  const bytes = c.leerBytes(exclude);
-  const i = bytes ? bytes.indexOf(bloque) : -1;
-  if (i >= 0) c.escribir(exclude, Buffer.concat([bytes.subarray(0, i), bytes.subarray(i + bloque.length)]));
+const tieneBloque = ({ exclude, bloques }) => { const bytes = c.leerBytes(exclude); return bloques.some((b) => bytes?.includes(b)); };
+function quitarBloque({ exclude, bloques }) {
+  for (const bloque of bloques) {
+    const bytes = c.leerBytes(exclude);
+    const i = bytes ? bytes.indexOf(bloque) : -1;
+    if (i >= 0) c.escribir(exclude, Buffer.concat([bytes.subarray(0, i), bytes.subarray(i + bloque.length)]));
+  }
 }
 
 // Lo ignorado lo pisa git checkout sin avisar si la otra rama trae ese archivo.
@@ -77,11 +81,11 @@ function ignorar(raiz) {
     const ignorado = () => { const q = quien(); return q !== null && !q[2].startsWith('!'); };
     const origen = quien()?.[1] ?? '';
     const pasajero = !path.isAbsolute(origen) && path.posix.basename(origen) === '.gitignore';
-    if (ignorado() && (!pasajero || c.leerBytes(repo.exclude)?.includes(repo.bloque))) return hecho(null);
+    if (ignorado() && (!pasajero || tieneBloque(repo))) return hecho(null);
     if (repo.git(['ls-files', '--', LOCAL])[1]) return mal('it is already in the repository: take it out with git rm --cached');
     const antes = c.leerBytes(repo.exclude) ?? Buffer.alloc(0);
     const salto = antes.length && antes.at(-1) !== 10 ? '\n' : '';
-    c.escribir(repo.exclude, Buffer.concat([antes, Buffer.from(salto), repo.bloque]));
+    c.escribir(repo.exclude, Buffer.concat([antes, Buffer.from(salto), repo.bloques[0]]));
     if (ignorado()) return hecho(repo.exclude);
     quitarBloque(repo);
     return mal('a .gitignore in the project says otherwise');
@@ -95,7 +99,7 @@ function dejarDeIgnorar(raiz, usaTorbyn) {
   try {
     if (!hayRepo(raiz)) return null;
     const repo = abrir(raiz);
-    if (!c.leerBytes(repo.exclude)?.includes(repo.bloque)) return null;
+    if (!tieneBloque(repo)) return null;
     const arboles = repo.git(['worktree', 'list', '--porcelain'])[1].split(/\r?\n/).filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9));
     if (!arboles.some((a) => usaTorbyn(path.join(a, repo.prefijo, LOCAL)))) quitarBloque(repo);
     return null;

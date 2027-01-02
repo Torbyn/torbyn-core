@@ -278,3 +278,17 @@ test('al instalar se comprueba la versión de Node', () => {
   assert.ok(!fs.existsSync(p.local));
   instalar(p.raiz, { ...p.opciones, versionNode: '20.0.0' });
 });
+
+test('la línea que dejaron las versiones anteriores en info/exclude se reconoce y se quita', () => {
+  const p = conRepo();
+  const antes = fs.readFileSync(p.exclude);
+  instalar(p.raiz, p.opciones);
+  const nuevo = fs.readFileSync(p.exclude, 'utf8');
+  assert.match(nuevo, /# Torbyn: hooks for this computer only/);
+  const viejo = nuevo.replace(/# Torbyn: [^\n]*/, '# Torbyn: hooks de este equipo. La siguiente línea se quita al desinstalar.');
+  fs.writeFileSync(p.exclude, viejo);
+  instalar(p.raiz, p.opciones);
+  assert.strictEqual(fs.readFileSync(p.exclude, 'utf8'), viejo); // no se repite
+  desinstalar(p.raiz, { datos: p.datos });
+  assert.deepStrictEqual(fs.readFileSync(p.exclude), antes);
+});
