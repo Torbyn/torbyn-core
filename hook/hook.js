@@ -18,7 +18,6 @@ const MAX_ORDEN_SIN_HILO = 200;
 const MAX_RUTA_SIN_HILO = 1000;
 const AUTOPRUEBA = 'torbyn-autoprueba';
 const COPIABLES = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
-const MAX_COPIA = 5 * 1024 * 1024;
 const NEGADAS = ['en_cola', 'cola_llena', 'bloqueada', 'rechazada'];
 const ALARMA = 'IT RAN DESPITE TORBYN';
 // Dejar pasar no es ejecutar: Claude Code aún puede preguntar, negar o cortar. Solo `ejecutada` lo dice.
@@ -66,7 +65,7 @@ const calcular = (workerData, ms) => new Promise((ok, mal) => {
 });
 
 async function main(dirPedido, texto, tamano) {
-  const { sha256, visible, resumir, huellaAjustes } = require('../estado/texto');
+  const { MAX_COPIA, sha256, visible, resumir, huellaAjustes } = require('../estado/texto');
   const registro = require('../estado/registro');
   // Lo demás se carga cuando hace falta: así cada acción tarda menos.
 

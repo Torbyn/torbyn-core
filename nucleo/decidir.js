@@ -8,6 +8,7 @@ const { ORDENES, dialectoDe, analizar, ejecutados, posibles, bases, soloLee, con
 const { normalizar, programaLimpio } = require('./entorno');
 const { gitSeguro } = require('./gitconfig');
 const { loEjecutaUnAjuste } = require('./diferidos');
+const { alVaciar } = require('./vaciar');
 const { indirecta, ordenesMcp } = require('./indirecto');
 const { deAgente, puedeTenerClaves } = require('./claves');
 const { visible } = require('../estado/texto');
@@ -383,6 +384,8 @@ function mirarArchivo(herramienta, entrada, cwd, ctx) {
       const st = fs.statSync(r.abs);
       if (st.isFile() && st.nlink > 1) vistos.push(fijo('enlace-duro', 'the file has hard links'));
     } catch { /* aún no existe */ }
+    const pierde = r.abs && !r.abs.startsWith('\\\\') ? alVaciar(herramienta, entrada, r.abs) : null;
+    if (pierde) vistos.push(fijo('vaciar', pierde));
   }
 
   // Sin 'content' también: repitiendo la búsqueda se adivina lo que hay dentro.

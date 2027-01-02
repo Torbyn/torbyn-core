@@ -50,7 +50,7 @@ runners such as `turbo` or `task`, `tmux`, `find -exec bash`, `BASH_ENV` set els
 A branch that brings its own `settings.local.json` can also change the hooks. Hooks, status lines and MCP servers configured in Claude Code
 run outside Torbyn.
 
-**Code that runs on save.** Editing project files does not ask. A development server, a watcher or tests that rerun on save will run what the agent
+**Code that runs on save.** Ordinary edits to project files do not ask. A development server, a watcher or tests that rerun on save will run what the agent
 writes at once, without any command passing through Torbyn. The built-in list only covers files known to run later, by name.
 
 **What you approve.** The approval covers the action and the files Torbyn can identify in it. It does not cover everything a program will
@@ -58,7 +58,8 @@ load. When it runs code Torbyn cannot see, or coverage is known to be incomplete
 
 **Also worth knowing:**
 
-- The log is unsigned and can be edited. It redacts nothing reliably: treat it as private. Copies of overwritten files are kept in `copias`.
+- The log is unsigned and can be edited. It redacts nothing reliably: treat it as private. Files of up to 5 MB are copied to `copias` before
+  Claude Code edits them. Losing a file little by little, over several edits, does not ask: those copies are what is left.
 - If you approve an action and Claude Code itself then refuses it, the approval is already spent.
 - If the signed project file is damaged, `install` rebuilds it around the rules it finds and warns you. Review those rules.
 - An interactive terminal does not prove that a person is there. The passphrase is the protection: never give it to an agent.

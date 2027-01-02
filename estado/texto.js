@@ -58,4 +58,7 @@ function huellaAjustes(contenido) {
   return sha256(canonico({ hooks: o.hooks ?? null, env: o.env ?? null, disableAllHooks: o.disableAllHooks ?? null }));
 }
 
-module.exports = { visible, sha256, canonico, recortar, resumir, programaDe, huellaAjustes };
+// Hasta aquí Torbyn guarda una copia del archivo antes de dejar cambiarlo.
+const MAX_COPIA = 5 * 1024 * 1024;
+
+module.exports = { MAX_COPIA, visible, sha256, canonico, recortar, resumir, programaDe, huellaAjustes };

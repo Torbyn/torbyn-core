@@ -2,12 +2,11 @@
 // Lo que se anota de una acción para enseñárselo a la persona: archivos, líneas y si se puede deshacer.
 // Regla única: lo que no se sabe se dice. Nada se estima. No decide nada: si falla, el evento dice «no se anotó».
 const fs = require('node:fs');
-const { visible } = require('./texto');
+const { visible, MAX_COPIA } = require('./texto');
 
 const MAX_RUTAS = 20;
 const MAX_BYTES = 1024 * 1024;
 const MAX_DIFERENCIAS = 3000;
-const MAX_COPIA = 5 * 1024 * 1024; // la misma del hook
 const ORDENES = ['Bash', 'PowerShell', 'Monitor'];
 const ESCRIBEN = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 const LEEN = ['Read', 'Glob', 'Grep', 'LS'];
