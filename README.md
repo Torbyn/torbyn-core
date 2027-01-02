@@ -34,14 +34,15 @@ You need Windows, Node.js 20 or later, and Claude Code 2.1.295 or later. There a
    ```
 
    The first time, you choose a **passphrase** (10 characters or more). Nobody can recover it for you.
-3. Use the protected copy from now on. This makes `torbyn` available in new terminals of your user account:
+3. Use the protected copy from now on, with its full path. In PowerShell:
 
    ```powershell
-   $p = [Environment]::GetEnvironmentVariable('Path','User')
-   [Environment]::SetEnvironmentVariable('Path', "$p;$env:LOCALAPPDATA\TorbynCore\bin\bin", 'User')
+   & "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" status
    ```
+
+   Wherever this page or Torbyn itself says `torbyn`, type `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd"` instead.
 4. Close Claude Code and reopen it **in exactly that folder**. In a subfolder, or in another copy of the project (a git worktree), it works without Torbyn and nothing warns you: install it there too.
-5. Use it once, then run `torbyn status`. Until it shows when Claude Code last called it, do not count on it.
+5. Use it once, then run the command of step 3 again. Until it shows when Claude Code last called it, do not count on it.
 
 It **protects from that moment**: whatever your rules do not allow waits for your answer.
 
@@ -52,9 +53,12 @@ It **protects from that moment**: whatever your rules do not allow waits for you
 Ask Claude Code to run `npm test`. It is stopped, and you see a code such as `1a2b3c4d`. In your own terminal:
 
 ```powershell
-torbyn pending            # what is waiting
-torbyn approve 1a2b3c4d   # shows the full action, then asks for your passphrase
-torbyn deny 1a2b3c4d      # or rejects it; no passphrase
+# what is waiting
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" pending
+# shows the full action, then asks for your passphrase
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" approve 1a2b3c4d
+# or rejects it; no passphrase
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" deny 1a2b3c4d
 ```
 
 If you approve it, tell the agent to repeat it. The approval works **once**, for that exact action, in that session and for the agent or subagent that
@@ -100,13 +104,13 @@ The Torbyn name and character are not covered by the license of the code.
 ## Rules
 
 Each project has its own `reglas.json` in `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `install` prints the path.
-Edit it yourself, then run `torbyn rules <folder> accept`. Until you do, every action is denied.
+Edit it yourself, then run `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" rules <folder> accept`. Until you do, every action is denied.
 The built-in lists of files with keys (`secretos`) and of files that run later (`ejecucion-diferida`) always apply, also to rules from an earlier version; to leave one out, add it to that list with `!` in front, such as `"!**/.mcp.json"`.
 
 By default:
 
 - **Allowed:** reading and editing files inside the project, and a short list of read-only commands (`ls`, `git status`…).
-- **Asks:** everything else, including tests, builds, installs, deletes, `git push`, files that often hold keys (`.env`, `.claude/settings*.json`, `.mcp.json`…) and files that run later (`package.json`, lock files, CI and deploy settings, git hooks…).
+- **Asks:** everything else, including edits that leave a file empty, remove almost everything in it or change a file too large to copy first (over 5 MB), tests, builds, installs, deletes, `git push`, files that often hold keys (`.env`, `.claude/settings*.json`, `.mcp.json`…) and files that run later (`package.json`, lock files, CI and deploy settings, git hooks…).
 - **Blocked:** Torbyn's own files and commands, Claude Code settings, `~/.ssh`, `~/.aws`, and browser profiles.
 
 Expect many questions until you adjust the rules. Each action also takes from about half a second to a few seconds longer.
@@ -123,7 +127,7 @@ Expect many questions until you adjust the rules. Each action also takes from ab
 
 - **It is not isolation.** Any program running under your Windows account can remove the hooks, replace the key, or read what you type. If you approve a script, that script can do all of this without asking again. For real isolation, run the agent in a virtual machine or under another account.
 - **It judges what is asked, not what then happens.** It does not see inside a program once it runs: approving a program allows everything it does.
-- **Edited code may run at once.** Editing your code does not ask. If a development server or tests that rerun on save are running, what the agent writes runs immediately.
+- **Edited code may run at once.** Ordinary edits to your code do not ask. If a development server or tests that rerun on save are running, what the agent writes runs immediately.
 - **Hidden calls can get past.** Commands are read as text. Some launchers (test runners, task runners, `tmux`, `find -exec bash`…) can hide what they run. Those commands ask first; if you approve one, what it hides runs too.
 - **It only covers sessions of the installed project** that load its hooks. Other folders, subfolders, other copies (git worktrees), other agents and sessions with hooks disabled are not covered.
 - **The log is not proof.** It is a set of local, unsigned files that you or any program of yours can change. It grows until you delete it, and it can contain parts of commands.
@@ -135,19 +139,19 @@ Expect many questions until you adjust the rules. Each action also takes from ab
 In your own terminal, for each project:
 
 ```powershell
-torbyn uninstall C:\path\to\project
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" uninstall C:\path\to\project
 ```
 
 It asks for your passphrase, gives your Claude Code settings back as they were and keeps the log. Then close and reopen the Claude Code sessions of that project.
 
-To leave nothing behind, when no project is left: delete `%LOCALAPPDATA%\TorbynCore` (this also deletes the logs and your rules) and remove `TorbynCore\bin\bin` from your `Path`.
+To leave nothing behind, when no project is left: delete `%LOCALAPPDATA%\TorbynCore` (this also deletes the logs and your rules). Earlier instructions added `TorbynCore\bin\bin` to your `Path`: if you followed them, remove it from there.
 
 ## If you forget the passphrase
 
 There is no reset, but you can take Torbyn out without it. In File Explorer or your own terminal:
 
 1. Delete `%LOCALAPPDATA%\TorbynCore\llave.json`. From then on everything is blocked until you finish.
-2. Run `torbyn uninstall C:\path\to\project` for each project. Without that file it does not ask for the passphrase.
+2. Run `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" uninstall C:\path\to\project` for each project. Without that file it does not ask for the passphrase.
 3. Install again and choose a new one. Your rules are kept: review them.
 
 If that fails, open `.claude\settings.local.json` in the project and remove the hooks that point to `TorbynCore\proyectos\…\hook.cmd`.

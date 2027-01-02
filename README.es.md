@@ -34,14 +34,15 @@ Necesitas Windows, Node.js 20 o posterior y Claude Code 2.1.295 o posterior. No 
    ```
 
    La primera vez eliges una **frase secreta** (10 caracteres o más). Nadie te la puede recuperar.
-3. Desde ahora usa la copia protegida. Esto deja `torbyn` disponible en las terminales nuevas de tu cuenta:
+3. Desde ahora usa la copia protegida, con su ruta completa. En PowerShell:
 
    ```powershell
-   $p = [Environment]::GetEnvironmentVariable('Path','User')
-   [Environment]::SetEnvironmentVariable('Path', "$p;$env:LOCALAPPDATA\TorbynCore\bin\bin", 'User')
+   & "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" estado
    ```
+
+   Donde esta página o el propio Torbyn digan `torbyn`, escribe `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd"`.
 4. Cierra Claude Code y vuelve a abrirlo **en esa carpeta exacta**. En una subcarpeta, o en otra copia del proyecto (un worktree de git), trabaja sin Torbyn y nada te avisa: instálalo también ahí.
-5. Úsalo una vez y ejecuta `torbyn estado`. Hasta que diga cuándo lo llamó Claude Code por última vez, no cuentes con él.
+5. Úsalo una vez y repite la orden del paso 3. Hasta que diga cuándo lo llamó Claude Code por última vez, no cuentes con él.
 
 **Protege desde ese momento**: lo que tus reglas no permiten espera tu respuesta.
 
@@ -52,9 +53,12 @@ Necesitas Windows, Node.js 20 o posterior y Claude Code 2.1.295 o posterior. No 
 Pide a Claude Code que ejecute `npm test`. Se detiene y ves un código, por ejemplo `1a2b3c4d`. En tu terminal:
 
 ```powershell
-torbyn pendientes         # lo que espera
-torbyn aprobar 1a2b3c4d   # enseña la acción entera y pide tu frase
-torbyn negar 1a2b3c4d     # o la rechaza; sin frase
+# lo que espera
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" pendientes
+# enseña la acción entera y pide tu frase
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" aprobar 1a2b3c4d
+# o la rechaza; sin frase
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" negar 1a2b3c4d
 ```
 
 Si la apruebas, dile al agente que la repita. La aprobación vale **una vez**, para esa misma acción, en esa sesión, para el agente o subagente
@@ -100,13 +104,13 @@ La licencia del código no cubre el nombre ni el personaje de Torbyn.
 ## Reglas
 
 Cada proyecto tiene su `reglas.json` en `%LOCALAPPDATA%\TorbynCore\proyectos\<id>\`; `instalar` te dice la ruta.
-Edítalo tú y ejecuta `torbyn reglas <carpeta> aceptar`. Hasta entonces se niega todo.
+Edítalo tú y ejecuta `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" reglas <carpeta> aceptar`. Hasta entonces se niega todo.
 Las listas de fábrica de archivos con claves (`secretos`) y de los que se ejecutan más tarde (`ejecucion-diferida`) valen siempre, también con reglas de una versión anterior; para dejar uno fuera, añádelo a esa lista con `!` delante, por ejemplo `"!**/.mcp.json"`.
 
 De fábrica:
 
 - **Permite:** leer y editar archivos del proyecto, y una lista corta de órdenes de lectura (`ls`, `git status`…).
-- **Pregunta:** todo lo demás, incluidas pruebas, compilaciones, instalaciones, borrados, `git push`, los archivos que suelen guardar claves (`.env`, `.claude/settings*.json`, `.mcp.json`…) y los que se ejecutan más tarde (`package.json`, versiones fijadas, ajustes de CI y de despliegue, ganchos de git…).
+- **Pregunta:** todo lo demás, incluidos los cambios que dejan un archivo vacío, le quitan casi todo o tocan uno demasiado grande para copiarlo antes (más de 5 MB), pruebas, compilaciones, instalaciones, borrados, `git push`, los archivos que suelen guardar claves (`.env`, `.claude/settings*.json`, `.mcp.json`…) y los que se ejecutan más tarde (`package.json`, versiones fijadas, ajustes de CI y de despliegue, ganchos de git…).
 - **Bloquea:** los archivos y órdenes de Torbyn, los ajustes de Claude Code, `~/.ssh`, `~/.aws` y los perfiles del navegador.
 
 Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tarda entre medio segundo y unos pocos segundos más.
@@ -123,7 +127,7 @@ Espera muchas preguntas hasta que ajustes las reglas. Además, cada acción tard
 
 - **No es aislamiento.** Cualquier programa con tu cuenta de Windows puede quitar los hooks, cambiar la llave o leer lo que tecleas. Si apruebas un guion, ese guion puede hacer todo eso sin volver a preguntar. Para aislar de verdad, usa una máquina virtual u otra cuenta.
 - **Juzga lo que se pide, no lo que pasa después.** No ve lo que hace un programa cuando ya está en marcha: aprobar un programa es permitirle todo lo que haga.
-- **El código editado puede ejecutarse al momento.** Editar tu código no pregunta. Si tienes en marcha un servidor de desarrollo o pruebas que se repiten al guardar, lo que escribe el agente se ejecuta enseguida.
+- **El código editado puede ejecutarse al momento.** Las ediciones corrientes de tu código no preguntan. Si tienes en marcha un servidor de desarrollo o pruebas que se repiten al guardar, lo que escribe el agente se ejecuta enseguida.
 - **Una llamada escondida puede escapar.** Las órdenes se leen como texto. Algunos lanzadores (de pruebas, de tareas, `tmux`, `find -exec bash`…) pueden esconder lo que ejecutan. Esas órdenes preguntan antes; si apruebas una, lo que esconde también se ejecuta.
 - **Solo cubre las sesiones del proyecto instalado** que carguen sus hooks. No cubre otras carpetas, subcarpetas, otras copias (worktrees de git), otros agentes ni sesiones con los hooks desactivados.
 - **El registro no es una prueba.** Son archivos locales sin firmar que tú o cualquier programa tuyo puede cambiar. Crece hasta que lo borres y puede contener trozos de órdenes.
@@ -135,19 +139,19 @@ La lista completa está en [SECURITY.es.md](SECURITY.es.md).
 En tu terminal, para cada proyecto:
 
 ```powershell
-torbyn desinstalar C:\ruta\al\proyecto
+& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" desinstalar C:\ruta\al\proyecto
 ```
 
 Pide tu frase, deja los ajustes de Claude Code como estaban y conserva el registro. Después cierra y vuelve a abrir las sesiones de Claude Code de ese proyecto.
 
-Para no dejar nada, cuando no quede ningún proyecto: borra `%LOCALAPPDATA%\TorbynCore` (borra también los registros y tus reglas) y quita `TorbynCore\bin\bin` de tu `Path`.
+Para no dejar nada, cuando no quede ningún proyecto: borra `%LOCALAPPDATA%\TorbynCore` (borra también los registros y tus reglas). Las instrucciones anteriores añadían `TorbynCore\bin\bin` a tu `Path`: si las seguiste, quítalo de ahí.
 
 ## Si olvidas la frase
 
 No hay forma de cambiarla, pero puedes quitar Torbyn sin ella. En el Explorador o en tu terminal:
 
 1. Borra `%LOCALAPPDATA%\TorbynCore\llave.json`. Desde ahí se bloquea todo hasta que termines.
-2. Ejecuta `torbyn desinstalar C:\ruta\al\proyecto` en cada proyecto. Sin ese archivo no pide la frase.
+2. Ejecuta `& "$env:LOCALAPPDATA\TorbynCore\bin\bin\torbyn.cmd" desinstalar C:\ruta\al\proyecto` en cada proyecto. Sin ese archivo no pide la frase.
 3. Vuelve a instalar y elige una nueva. Tus reglas se conservan: revísalas.
 
 Si eso falla, abre `.claude\settings.local.json` en el proyecto y quita los hooks que apuntan a `TorbynCore\proyectos\…\hook.cmd`.
